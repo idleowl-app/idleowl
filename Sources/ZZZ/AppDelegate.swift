@@ -86,13 +86,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let symbolName = isEnabled ? "eye.fill" : "moon.zzz"
         let description = isEnabled ? "ZZZ is on" : "ZZZ is off"
         button.image = NSImage(systemSymbolName: symbolName, accessibilityDescription: description)
+        button.image?.isTemplate = true
 
         if isEnabled && !accessibility.isTrusted {
             button.toolTip = "ZZZ: On — Accessibility access needed"
             button.contentTintColor = .systemOrange
         } else if isEnabled {
             button.toolTip = "ZZZ: On"
-            button.contentTintColor = .controlAccentColor
+            button.contentTintColor = nil
         } else {
             button.toolTip = "ZZZ: Off"
             button.contentTintColor = nil
@@ -233,4 +234,3 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         alert.runModal()
     }
 }
-
