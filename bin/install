@@ -1,0 +1,15 @@
+#!/bin/bash
+set -euo pipefail
+
+project_dir="$(cd "$(dirname "$0")/.." && pwd)"
+source_app="$project_dir/.build/ZZZ.app"
+install_dir="$HOME/Applications"
+installed_app="$install_dir/ZZZ.app"
+
+"$project_dir/bin/build"
+mkdir -p "$install_dir"
+ditto "$source_app" "$installed_app"
+
+echo "Installed $installed_app"
+echo "Open it with: open '$installed_app'"
+

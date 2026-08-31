@@ -1,0 +1,37 @@
+# ZZZ
+
+ZZZ is a native, menu-bar-only macOS app. While enabled, it prevents idle display sleep and posts a stationary mouse-move event after four minutes without input, so apps that watch for idle time keep seeing activity. The pointer does not visibly move.
+
+It requires macOS 26 or newer and has no external dependencies.
+
+## Build and install
+
+Run:
+
+```sh
+bin/install
+```
+
+This compiles and ad-hoc signs `.build/ZZZ.app`, then copies it to `~/Applications/ZZZ.app`. To build without installing, run `bin/build`.
+
+On first activation, macOS asks for Accessibility access. Enable ZZZ under **System Settings → Privacy & Security → Accessibility**. If permission is missing or later revoked, the menu-bar icon turns orange and the right-click menu reports it.
+
+## Controls
+
+- Left-click the menu-bar icon to turn ZZZ on or off.
+- Right-click it to see status, manage Launch at Login, open Accessibility settings when needed, or quit.
+- ZZZ always starts off, including when launched at login.
+
+Launch at Login uses macOS's native login-item service. If macOS requires manual approval, the menu shows that state and opens the Login Items settings page.
+
+## Manual verification
+
+1. Left-click the icon and confirm it changes from a moon to a filled eye.
+2. Run `pmset -g assertions` and confirm `ZZZ mode is enabled` appears only while ZZZ is on.
+3. Grant Accessibility access, leave the Mac untouched for longer than five minutes, and confirm that an app that marks you as away when idle doesn't, and that the pointer hasn't moved.
+4. Move or type normally and confirm no synthetic event is posted until another four minutes of system input inactivity.
+5. Revoke Accessibility access while ZZZ is on and confirm the orange icon and warning status appear within five seconds.
+6. Disable and quit ZZZ, checking that its assertion disappears immediately.
+7. Toggle Launch at Login, verify its state in System Settings, then log out and back in. ZZZ should launch in the off state.
+
+The first implementation intentionally uses a same-coordinate mouse event. If a future macOS version ignores that event, the event routine in `ActivityController` is the isolated place to add a one-pixel out-and-back fallback.
