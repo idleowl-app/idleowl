@@ -31,15 +31,18 @@ final class PowerAssertionController {
         )
 
         guard result == kIOReturnSuccess else {
+            AppLog.log(.power, "Display-sleep assertion failed (IOKit error \(result))")
             throw PowerAssertionError.creationFailed(result)
         }
 
         assertionID = newAssertionID
+        AppLog.log(.power, "Display-sleep assertion created (id \(newAssertionID))")
     }
 
     func disable() {
         guard isActive else { return }
         IOPMAssertionRelease(assertionID)
+        AppLog.log(.power, "Display-sleep assertion released (id \(assertionID))")
         assertionID = 0
     }
 
@@ -47,4 +50,3 @@ final class PowerAssertionController {
         disable()
     }
 }
-

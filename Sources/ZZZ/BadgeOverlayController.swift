@@ -18,6 +18,7 @@ final class BadgeOverlayController {
     func start() {
         guard countTimer == nil else { return }
 
+        AppLog.log(.badges, "Badge overlay monitoring started (Dock badges polled every \(Int(countPollInterval)) s)")
         refreshBadgeCount()
         let countTimer = Timer(timeInterval: countPollInterval, repeats: true) {
             [weak self] _ in
@@ -38,6 +39,8 @@ final class BadgeOverlayController {
     }
 
     func stop() {
+        guard countTimer != nil else { return }
+        AppLog.log(.badges, "Badge overlay monitoring stopped; closing \(overlays.count) overlay(s)")
         countTimer?.invalidate()
         countTimer = nil
         placementTimer?.invalidate()
@@ -58,6 +61,9 @@ final class BadgeOverlayController {
         guard badgeCount != currentBadgeCount else { return }
         currentBadgeCount = badgeCount
         reconcileOverlays()
+        AppLog.log(.badges, badgeCount.minimum > 0
+            ? "Dock badge total is \(badgeCount.displayText); showing overlay on \(overlays.count) display(s)"
+            : "Dock badge total is zero; overlay hidden")
     }
 
     private func reconcileOverlays() {

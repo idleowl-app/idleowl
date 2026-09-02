@@ -20,6 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var hasExplainedAccessibility = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        logLaunch()
         NSApp.setActivationPolicy(.accessory)
         configureStatusItem()
         activity.startObservingUserActivity()
@@ -46,6 +47,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         disable()
         activity.stopObservingUserActivity()
+        AppLog.log(.app, "ZZZ terminated")
+        AppLog.shared.flush()
+    }
+
+    private func logLaunch() {
+        let bundle = Bundle.main
+        let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
+        let build = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
+        let process = ProcessInfo.processInfo
+        AppLog.log(.app, "ZZZ \(version) (\(build)) launched as pid \(process.processIdentifier) "
+            + "on macOS \(process.operatingSystemVersionString); "
+            + "log file: \(AppLog.shared.fileURL.path)")
+        AppLog.log(.settings, "Startup settings: \(displayDimming.settingsSummary); "
+            + "Launch at Login: \(Self.describe(loginItemStatus: SMAppService.mainApp.status))")
+        AppLog.log(.accessibility, "Accessibility access \(accessibility.isTrusted ? "granted" : "not granted") at launch")
+    }
+
+    private static func describe(loginItemStatus status: SMAppService.Status) -> String {
+        switch status {
+        case .enabled: return "enabled"
+        case .requiresApproval: return "requires approval"
+        case .notFound: return "not found"
+        case .notRegistered: return "not registered"
+        @unknown default: return "unknown"
+        }
     }
 
     private func configureStatusItem() {
@@ -63,8 +89,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         activity.noteUserActivity()
 
         if NSApp.currentEvent?.type == .rightMouseUp {
+            AppLog.log(.app, "Menu-bar icon right-clicked; showing menu")
             presentMenu()
         } else {
+            AppLog.log(.app, "Menu-bar icon left-clicked; toggling ZZZ")
             toggle()
         }
     }
@@ -81,16 +109,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         do {
             try powerAssertion.enable()
         } catch {
+            AppLog.log(.app, "ZZZ could not turn on: \(error.localizedDescription)")
             presentError(title: "ZZZ Could Not Start", message: error.localizedDescription)
             return
         }
 
         isEnabled = true
+        AppLog.log(.app, "ZZZ turned on (\(displayDimming.settingsSummary))")
         displayDimming.setNoSleepActive(true)
         activity.start()
         updateStatusItem()
 
         guard !accessibility.isTrusted else { return }
+        AppLog.log(.accessibility, "Accessibility access missing; prompting the user")
         accessibility.requestAccess()
         updateStatusItem()
 
@@ -106,6 +137,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         activity.stop()
         powerAssertion.disable()
         isEnabled = false
+        AppLog.log(.app, "ZZZ turned off")
         updateStatusItem()
     }
 
@@ -401,9 +433,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let label = sender.superview?.viewWithTag(1) as? NSTextField {
             label.stringValue = "Dim Brightness: \(Int(sender.doubleValue.rounded()))%"
         }
+        // The slider is continuous; log only the value the drag settles on.
+        if NSApp.currentEvent?.type != .leftMouseDragged {
+            AppLog.log(.settings, "Dim brightness set to \(Int(sender.doubleValue.rounded()))%")
+        }
     }
 
     @objc private func previewDimming() {
+        AppLog.log(.app, "Preview Dimming chosen from menu")
         activity.noteUserActivity()
         displayDimming.preview { [weak self] in
             self?.presentError(
@@ -446,15 +483,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             switch service.status {
             case .enabled:
                 try service.unregister()
+                AppLog.log(.loginItem, "Launch at Login disabled")
             case .requiresApproval:
+                AppLog.log(.loginItem, "Launch at Login requires approval; opening Login Items settings")
                 SMAppService.openSystemSettingsLoginItems()
             default:
                 try service.register()
+                AppLog.log(.loginItem, "Launch at Login registered; status: \(Self.describe(loginItemStatus: service.status))")
                 if service.status == .requiresApproval {
                     SMAppService.openSystemSettingsLoginItems()
                 }
             }
         } catch {
+            AppLog.log(.loginItem, "Launch at Login change failed: \(error.localizedDescription)")
             presentError(
                 title: "Could Not Change Launch at Login",
                 message: error.localizedDescription
@@ -467,6 +508,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func quitApplication() {
+        AppLog.log(.app, "Quit chosen from menu")
         disable()
         NSApp.terminate(nil)
     }

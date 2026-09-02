@@ -6,6 +6,9 @@ final class ActivityController {
     // Posting at four minutes leaves time for a delayed timer tick.
     private let eventInterval: TimeInterval = 4 * 60
     private let pollInterval: TimeInterval = 5
+    // Input arrives continuously while the user is active; only log input that
+    // ends a noticeable idle period so the log stays readable.
+    private let loggedIdleThreshold: TimeInterval = 10
     private let anyInputEvent = CGEventType(rawValue: UInt32.max)!
     private let syntheticEventMarker: Int64 = 0x5A5A
     private let monitoredEvents: NSEvent.EventTypeMask = [
@@ -46,6 +49,8 @@ final class ActivityController {
         )
         lastUserActivity = now - systemIdle
         lastSyntheticActivity = lastUserActivity
+        AppLog.log(.input, "Keep-awake polling started (system idle \(Int(systemIdle)) s; "
+            + "stationary mouse event every \(Int(eventInterval)) s of inactivity)")
         checkActivity()
 
         let timer = Timer(timeInterval: pollInterval, repeats: true) { [weak self] _ in
@@ -56,8 +61,10 @@ final class ActivityController {
     }
 
     func stop() {
+        guard timer != nil else { return }
         timer?.invalidate()
         timer = nil
+        AppLog.log(.input, "Keep-awake polling stopped")
     }
 
     func startObservingUserActivity() {
@@ -85,6 +92,9 @@ final class ActivityController {
         let trusted = AXIsProcessTrusted()
         if trusted != accessibilityAvailable {
             accessibilityAvailable = trusted
+            AppLog.log(.accessibility, trusted
+                ? "Accessibility access granted; keep-awake events enabled"
+                : "Accessibility access missing; keep-awake events disabled")
             accessibilityChanged?(trusted)
         }
 
@@ -108,7 +118,7 @@ final class ActivityController {
 
         guard trusted, now - lastSyntheticActivity >= eventInterval else { return }
 
-        postStationaryMouseMove()
+        postStationaryMouseMove(idleSeconds: idleSeconds)
         lastSyntheticActivity = now
     }
 
@@ -129,8 +139,11 @@ final class ActivityController {
         }
     }
 
-    private func postStationaryMouseMove() {
-        guard let location = CGEvent(source: nil)?.location else { return }
+    private func postStationaryMouseMove(idleSeconds: TimeInterval) {
+        guard let location = CGEvent(source: nil)?.location else {
+            AppLog.log(.input, "Skipped keep-awake mouse event: pointer location unavailable")
+            return
+        }
         let source = CGEventSource(stateID: .hidSystemState)
         let event = CGEvent(
             mouseEventSource: source,
@@ -140,6 +153,8 @@ final class ActivityController {
         )
         event?.setIntegerValueField(.eventSourceUserData, value: syntheticEventMarker)
         event?.post(tap: .cghidEventTap)
+        AppLog.log(.input, "Posted stationary keep-awake mouse event at "
+            + "(\(Int(location.x)), \(Int(location.y))) after \(Int(idleSeconds)) s of genuine inactivity")
     }
 
     private func installEventMonitors() {
@@ -182,6 +197,10 @@ final class ActivityController {
     }
 
     private func recordUserActivity(at uptime: TimeInterval) {
+        let idleBefore = uptime - lastUserActivity
+        if idleBefore >= loggedIdleThreshold {
+            AppLog.log(.input, "Genuine user input after \(Int(idleBefore)) s idle")
+        }
         lastUserActivity = uptime
         lastSyntheticActivity = uptime
         idleTimeChanged?(0)
