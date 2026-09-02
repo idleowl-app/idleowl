@@ -17,7 +17,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let badgeOverlay = BadgeOverlayController()
 
     private var isEnabled = false
-    private var hasExplainedAccessibility = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         logLaunch()
@@ -124,11 +123,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         AppLog.log(.accessibility, "Accessibility access missing; prompting the user")
         accessibility.requestAccess()
         updateStatusItem()
-
-        if !hasExplainedAccessibility {
-            hasExplainedAccessibility = true
-            presentAccessibilityExplanation()
-        }
     }
 
     private func disable() {
@@ -511,20 +505,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         AppLog.log(.app, "Quit chosen from menu")
         disable()
         NSApp.terminate(nil)
-    }
-
-    private func presentAccessibilityExplanation() {
-        let alert = NSAlert()
-        alert.alertStyle = .warning
-        alert.messageText = "Accessibility Access Needed"
-        alert.informativeText = "ZZZ is keeping the display awake, but it cannot keep the Mac from appearing idle until ZZZ is allowed to control this Mac. Enable ZZZ in Privacy & Security → Accessibility."
-        alert.addButton(withTitle: "Open Settings")
-        alert.addButton(withTitle: "Later")
-        NSApp.activate(ignoringOtherApps: true)
-
-        if alert.runModal() == .alertFirstButtonReturn {
-            accessibility.openSettings()
-        }
     }
 
     private func presentError(title: String, message: String) {
