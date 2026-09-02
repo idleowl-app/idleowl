@@ -2,14 +2,23 @@ import AppKit
 import ServiceManagement
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private enum MenuLayout {
-        static let width: CGFloat = 300
-        static let horizontalInset: CGFloat = 14
-        static let contentInset: CGFloat = 32
+    /// Live controls inside the panel so state changes can be reflected without rebuilding it.
+    private struct PanelControls {
+        let enabledSwitch: NSSwitch
+        let statusRow: PanelRowButton
+        let dimmingSwitch: NSSwitch
+        let syncSwitch: NSSwitch
+        let syncSubtitle: NSTextField
+        let delayPopUp: NSPopUpButton
+        let brightnessValue: NSTextField
+        let brightnessSlider: NSSlider
+        let loginSwitch: NSSwitch
+        let loginSubtitle: String?
     }
 
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-    private let menu = NSMenu()
+    private let panel = ControlPanel()
+    private var panelControls: PanelControls?
     private let powerAssertion = PowerAssertionController()
     private let activity = ActivityController()
     private let accessibility = AccessibilityController()
@@ -75,7 +84,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func configureStatusItem() {
         guard let button = statusItem.button else { return }
-        menu.minimumWidth = MenuLayout.width
+        panel.onClose = { [weak self] in
+            self?.statusItem.button?.isHighlighted = false
+            self?.panelControls = nil
+        }
         button.target = self
         button.action = #selector(statusItemClicked(_:))
         button.sendAction(on: [.leftMouseUp, .rightMouseUp])
@@ -88,8 +100,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         activity.noteUserActivity()
 
         if NSApp.currentEvent?.type == .rightMouseUp {
-            AppLog.log(.app, "Menu-bar icon right-clicked; showing menu")
-            presentMenu()
+            if panel.isVisible {
+                panel.close()
+            } else {
+                AppLog.log(.app, "Menu-bar icon right-clicked; showing panel")
+                presentPanel()
+            }
         } else {
             AppLog.log(.app, "Menu-bar icon left-clicked; toggling ZZZ")
             toggle()
@@ -158,61 +174,152 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         button.setAccessibilityValue(
             isEnabled && !accessibility.isTrusted ? "Accessibility access needed" : nil
         )
+        refreshPanel()
     }
 
-    private func presentMenu() {
-        rebuildMenu()
-        statusItem.menu = menu
-        statusItem.button?.performClick(nil)
-        statusItem.menu = nil
+    // MARK: - Panel
+
+    private func presentPanel() {
+        guard let button = statusItem.button else { return }
+        panel.present(buildPanelContent(), below: button)
+        button.isHighlighted = true
     }
 
-    private func rebuildMenu() {
-        menu.removeAllItems()
+    private func rebuildPanel() {
+        guard panel.isVisible else { return }
+        panel.replaceContent(buildPanelContent())
+    }
 
-        addMenuHeader()
-
-        if isEnabled && !accessibility.isTrusted {
-            let accessItem = NSMenuItem(
-                title: "Accessibility Access Needed…",
-                action: #selector(openAccessibilitySettings),
-                keyEquivalent: ""
-            )
-            accessItem.target = self
-            accessItem.image = menuImage(named: "exclamationmark.triangle.fill")
-            accessItem.toolTip = "Open Privacy & Security settings"
-            menu.addItem(accessItem)
-        } else {
-            let statusTitle = isEnabled ? "Active — Mac Will Stay Awake" : "Inactive"
-            let status = NSMenuItem(title: statusTitle, action: nil, keyEquivalent: "")
-            status.image = menuImage(named: isEnabled ? "checkmark.circle.fill" : "moon.zzz")
-            status.isEnabled = false
-            menu.addItem(status)
+    /// Updates control values in place; rebuilds only when the row structure changed.
+    private func refreshPanel() {
+        guard panel.isVisible, let controls = panelControls else { return }
+        if loginItemSubtitle(for: SMAppService.mainApp.status) != controls.loginSubtitle {
+            rebuildPanel()
+            return
         }
 
-        menu.addItem(.separator())
-        addSectionHeader("Display Dimming")
-        addDisplayDimmingMenuEntries()
-        menu.addItem(.separator())
-        addSectionHeader("General")
-        addLoginItemMenuEntry()
-        menu.addItem(.separator())
-
-        let quit = NSMenuItem(title: "Quit ZZZ", action: #selector(quitApplication), keyEquivalent: "q")
-        quit.target = self
-        quit.image = menuImage(named: "power")
-        menu.addItem(quit)
+        setSwitch(controls.enabledSwitch, on: isEnabled)
+        configureStatusRow(controls.statusRow)
+        setSwitch(controls.dimmingSwitch, on: displayDimming.isEnabled)
+        setSwitch(controls.syncSwitch, on: displayDimming.syncWithScreenSaver)
+        controls.syncSubtitle.stringValue = "Current delay: \(formattedDelay(displayDimming.screenSaverDelaySeconds))"
+        controls.delayPopUp.selectItem(withTag: displayDimming.delayMinutes)
+        controls.delayPopUp.isEnabled = !displayDimming.syncWithScreenSaver
+        controls.brightnessSlider.doubleValue = displayDimming.dimBrightness * 100
+        controls.brightnessValue.stringValue = brightnessText(displayDimming.dimBrightness * 100)
+        setSwitch(controls.loginSwitch, on: SMAppService.mainApp.status == .enabled)
     }
 
-    private func addMenuHeader() {
-        let item = NSMenuItem()
-        let header = NSView(frame: NSRect(x: 0, y: 0, width: MenuLayout.width, height: 48))
+    private func setSwitch(_ control: NSSwitch, on: Bool) {
+        let state: NSControl.StateValue = on ? .on : .off
+        if control.state != state {
+            control.state = state
+        }
+    }
+
+    private func buildPanelContent() -> NSView {
+        let builder = PanelContentBuilder()
+
+        let (header, enabledSwitch) = makeHeader()
+        builder.add(header)
+
+        let statusRow = PanelRowButton(title: "", symbolName: nil)
+        configureStatusRow(statusRow)
+        builder.add(statusRow)
+
+        builder.addSeparator()
+        builder.addSectionHeader("Display Dimming")
+
+        let dimming = makeSwitchRow(
+            title: "Enable Display Dimming",
+            state: displayDimming.isEnabled ? .on : .off,
+            action: #selector(setDisplayDimmingFromPanel(_:))
+        )
+        builder.add(dimming.row)
+
+        let sync = makeSwitchRow(
+            title: "Sync with Screen Saver",
+            subtitle: "Current delay: \(formattedDelay(displayDimming.screenSaverDelaySeconds))",
+            state: displayDimming.syncWithScreenSaver ? .on : .off,
+            action: #selector(setScreenSaverSyncFromPanel(_:))
+        )
+        builder.add(sync.row)
+
+        let (delayRow, delayPopUp) = makeDelayRow()
+        builder.add(delayRow)
+
+        let (brightnessRow, brightnessValue, brightnessSlider) = makeBrightnessRow()
+        builder.add(brightnessRow)
+
+        builder.add(PanelRowButton(
+            title: "Preview Dimming",
+            symbolName: "play.fill",
+            target: self,
+            action: #selector(previewDimming)
+        ))
+
+        builder.addSeparator()
+        builder.addSectionHeader("General")
+
+        let loginStatus = SMAppService.mainApp.status
+        let loginSubtitle = loginItemSubtitle(for: loginStatus)
+        let login = makeSwitchRow(
+            title: "Launch at Login",
+            subtitle: loginSubtitle,
+            state: loginStatus == .enabled ? .on : .off,
+            action: #selector(setLaunchAtLoginFromPanel(_:))
+        )
+        builder.add(login.row)
+
+        builder.addSeparator()
+        builder.add(PanelRowButton(
+            title: "Quit ZZZ",
+            symbolName: "power",
+            target: self,
+            action: #selector(quitApplication)
+        ))
+
+        panelControls = PanelControls(
+            enabledSwitch: enabledSwitch,
+            statusRow: statusRow,
+            dimmingSwitch: dimming.toggle,
+            syncSwitch: sync.toggle,
+            syncSubtitle: sync.subtitle!,
+            delayPopUp: delayPopUp,
+            brightnessValue: brightnessValue,
+            brightnessSlider: brightnessSlider,
+            loginSwitch: login.toggle,
+            loginSubtitle: loginSubtitle
+        )
+        return builder.build()
+    }
+
+    private func configureStatusRow(_ row: PanelRowButton) {
+        if isEnabled && !accessibility.isTrusted {
+            row.title = "Accessibility Access Needed…"
+            row.symbolName = "exclamationmark.triangle.fill"
+            row.toolTip = "Open Privacy & Security settings"
+            row.isInteractive = true
+            row.target = self
+            row.action = #selector(openAccessibilitySettings)
+        } else {
+            row.title = isEnabled ? "Active — Mac Will Stay Awake" : "Inactive"
+            row.symbolName = isEnabled ? "checkmark.circle.fill" : "moon.zzz"
+            row.toolTip = nil
+            row.isInteractive = false
+            row.target = nil
+            row.action = nil
+        }
+    }
+
+    private func makeHeader() -> (NSView, NSSwitch) {
+        let header = NSView(frame: NSRect(x: 0, y: 0, width: PanelLayout.width, height: 48))
 
         let title = NSTextField(labelWithString: "ZZZ")
         title.font = .systemFont(ofSize: 18, weight: .semibold)
         title.textColor = .labelColor
         title.frame = NSRect(
-            x: MenuLayout.horizontalInset,
+            x: PanelLayout.horizontalInset,
             y: 13,
             width: 190,
             height: 24
@@ -222,46 +329,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         enabledSwitch.controlSize = .regular
         enabledSwitch.state = isEnabled ? .on : .off
         enabledSwitch.target = self
-        enabledSwitch.action = #selector(toggleFromMenu(_:))
+        enabledSwitch.action = #selector(toggleFromPanel(_:))
         enabledSwitch.sizeToFit()
         enabledSwitch.frame.origin = NSPoint(
-            x: MenuLayout.width - MenuLayout.horizontalInset - enabledSwitch.frame.width,
+            x: PanelLayout.width - PanelLayout.horizontalInset - enabledSwitch.frame.width,
             y: (header.frame.height - enabledSwitch.frame.height) / 2
         )
         enabledSwitch.setAccessibilityLabel("Enable ZZZ")
 
         header.addSubview(title)
         header.addSubview(enabledSwitch)
-        item.view = header
-        menu.addItem(item)
+        return (header, enabledSwitch)
     }
 
-    private func addSectionHeader(_ text: String) {
-        let item = NSMenuItem()
-        let container = NSView(frame: NSRect(x: 0, y: 0, width: MenuLayout.width, height: 29))
-        let label = NSTextField(labelWithString: text)
-        label.font = .systemFont(ofSize: 13, weight: .semibold)
-        label.textColor = .secondaryLabelColor
-        label.frame = NSRect(
-            x: MenuLayout.horizontalInset,
-            y: 4,
-            width: MenuLayout.width - (MenuLayout.horizontalInset * 2),
-            height: 18
-        )
-        container.addSubview(label)
-        item.view = container
-        menu.addItem(item)
-    }
-
-    private func addSwitchRow(
+    private func makeSwitchRow(
         title: String,
         subtitle: String? = nil,
         state: NSControl.StateValue,
         action: Selector
-    ) {
+    ) -> (row: NSView, toggle: NSSwitch, subtitle: NSTextField?) {
         let rowHeight: CGFloat = subtitle == nil ? 38 : 48
-        let item = NSMenuItem()
-        let row = NSView(frame: NSRect(x: 0, y: 0, width: MenuLayout.width, height: rowHeight))
+        let row = NSView(frame: NSRect(x: 0, y: 0, width: PanelLayout.width, height: rowHeight))
 
         let toggle = NSSwitch()
         toggle.controlSize = .regular
@@ -270,18 +358,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         toggle.action = action
         toggle.sizeToFit()
         toggle.frame.origin = NSPoint(
-            x: MenuLayout.width - MenuLayout.horizontalInset - toggle.frame.width,
+            x: PanelLayout.width - PanelLayout.horizontalInset - toggle.frame.width,
             y: (rowHeight - toggle.frame.height) / 2
         )
         toggle.setAccessibilityLabel(title)
 
-        let textWidth = toggle.frame.minX - MenuLayout.horizontalInset - 12
+        let textWidth = toggle.frame.minX - PanelLayout.horizontalInset - 12
         let label = NSTextField(labelWithString: title)
         label.font = .systemFont(ofSize: 14)
         label.textColor = .labelColor
         label.lineBreakMode = .byTruncatingTail
         label.frame = NSRect(
-            x: MenuLayout.horizontalInset,
+            x: PanelLayout.horizontalInset,
             y: subtitle == nil ? 10 : 23,
             width: textWidth,
             height: 18
@@ -290,78 +378,86 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         row.addSubview(label)
         row.addSubview(toggle)
 
+        var detail: NSTextField?
         if let subtitle {
-            let detail = NSTextField(labelWithString: subtitle)
-            detail.font = .systemFont(ofSize: 11)
-            detail.textColor = .secondaryLabelColor
-            detail.lineBreakMode = .byTruncatingTail
-            detail.frame = NSRect(
-                x: MenuLayout.horizontalInset,
+            let field = NSTextField(labelWithString: subtitle)
+            field.font = .systemFont(ofSize: 11)
+            field.textColor = .secondaryLabelColor
+            field.lineBreakMode = .byTruncatingTail
+            field.frame = NSRect(
+                x: PanelLayout.horizontalInset,
                 y: 7,
                 width: textWidth,
                 height: 14
             )
-            row.addSubview(detail)
+            row.addSubview(field)
+            detail = field
         }
 
-        item.view = row
-        menu.addItem(item)
+        return (row, toggle, detail)
     }
 
-    private func menuImage(named symbolName: String) -> NSImage? {
-        let configuration = NSImage.SymbolConfiguration(pointSize: 14, weight: .medium)
-        let image = NSImage(
-            systemSymbolName: symbolName,
-            accessibilityDescription: nil
-        )?.withSymbolConfiguration(configuration)
-        image?.isTemplate = true
-        return image
-    }
+    private func makeDelayRow() -> (NSView, NSPopUpButton) {
+        let rowHeight: CGFloat = 38
+        let row = NSView(frame: NSRect(x: 0, y: 0, width: PanelLayout.width, height: rowHeight))
 
-    private func addDisplayDimmingMenuEntries() {
-        addSwitchRow(
-            title: "Enable Display Dimming",
-            state: displayDimming.isEnabled ? .on : .off,
-            action: #selector(setDisplayDimmingFromMenu(_:))
-        )
-
-        let screenSaverValue = formattedDelay(displayDimming.screenSaverDelaySeconds)
-        addSwitchRow(
-            title: "Sync with Screen Saver",
-            subtitle: "Current delay: \(screenSaverValue)",
-            state: displayDimming.syncWithScreenSaver ? .on : .off,
-            action: #selector(setScreenSaverSyncFromMenu(_:))
-        )
-
-        let delayItem = NSMenuItem(title: "Dim After", action: nil, keyEquivalent: "")
-        delayItem.image = menuImage(named: "timer")
-        let delayMenu = NSMenu(title: "Dim After")
+        let popUp = NSPopUpButton(frame: .zero, pullsDown: false)
+        popUp.target = self
+        popUp.action = #selector(selectDimmingDelay(_:))
         for minutes in DisplayDimmingController.availableDelayMinutes {
-            let item = NSMenuItem(
-                title: minutes == 1 ? "1 Minute" : "\(minutes) Minutes",
-                action: #selector(selectDimmingDelay(_:)),
-                keyEquivalent: ""
-            )
-            item.target = self
-            item.tag = minutes
-            item.state = displayDimming.delayMinutes == minutes ? .on : .off
-            delayMenu.addItem(item)
+            popUp.addItem(withTitle: minutes == 1 ? "1 Minute" : "\(minutes) Minutes")
+            popUp.lastItem?.tag = minutes
         }
-        delayItem.submenu = delayMenu
-        delayItem.isEnabled = !displayDimming.syncWithScreenSaver
-        menu.addItem(delayItem)
-
-        let brightnessItem = NSMenuItem()
-        let brightnessView = NSView(frame: NSRect(x: 0, y: 0, width: MenuLayout.width, height: 52))
-        let percentage = Int((displayDimming.dimBrightness * 100).rounded())
-        let label = NSTextField(labelWithString: "Dim Brightness: \(percentage)%")
-        label.frame = NSRect(
-            x: MenuLayout.contentInset,
-            y: 30,
-            width: MenuLayout.width - MenuLayout.contentInset - MenuLayout.horizontalInset,
-            height: 17
+        popUp.selectItem(withTag: displayDimming.delayMinutes)
+        popUp.isEnabled = !displayDimming.syncWithScreenSaver
+        popUp.sizeToFit()
+        popUp.frame.origin = NSPoint(
+            x: PanelLayout.width - PanelLayout.horizontalInset - popUp.frame.width,
+            y: (rowHeight - popUp.frame.height) / 2
         )
-        label.tag = 1
+        popUp.setAccessibilityLabel("Dim After")
+
+        let label = NSTextField(labelWithString: "Dim After")
+        label.font = .systemFont(ofSize: 14)
+        label.textColor = .labelColor
+        label.frame = NSRect(
+            x: PanelLayout.horizontalInset,
+            y: 10,
+            width: popUp.frame.minX - PanelLayout.horizontalInset - 12,
+            height: 18
+        )
+
+        row.addSubview(label)
+        row.addSubview(popUp)
+        return (row, popUp)
+    }
+
+    private func makeBrightnessRow() -> (NSView, NSTextField, NSSlider) {
+        let row = NSView(frame: NSRect(x: 0, y: 0, width: PanelLayout.width, height: 58))
+        let contentWidth = PanelLayout.width - PanelLayout.horizontalInset * 2
+
+        let label = NSTextField(labelWithString: "Dim Brightness")
+        label.font = .systemFont(ofSize: 14)
+        label.textColor = .labelColor
+        label.frame = NSRect(x: PanelLayout.horizontalInset, y: 34, width: contentWidth - 60, height: 18)
+
+        let value = NSTextField(labelWithString: brightnessText(displayDimming.dimBrightness * 100))
+        value.font = .monospacedDigitSystemFont(ofSize: 13, weight: .regular)
+        value.textColor = .secondaryLabelColor
+        value.alignment = .right
+        value.frame = NSRect(x: PanelLayout.width - PanelLayout.horizontalInset - 60, y: 35, width: 60, height: 17)
+
+        let iconSize: CGFloat = 18
+        let iconY: CGFloat = 8
+        let lowIcon = makeSymbolImageView("sun.min", pointSize: 12)
+        lowIcon.frame = NSRect(x: PanelLayout.horizontalInset, y: iconY, width: iconSize, height: iconSize)
+        let highIcon = makeSymbolImageView("sun.max", pointSize: 14)
+        highIcon.frame = NSRect(
+            x: PanelLayout.width - PanelLayout.horizontalInset - iconSize,
+            y: iconY,
+            width: iconSize,
+            height: iconSize
+        )
 
         let slider = NSSlider(
             value: displayDimming.dimBrightness * 100,
@@ -370,26 +466,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             target: self,
             action: #selector(changeDimBrightness(_:))
         )
+        slider.isContinuous = true
         slider.frame = NSRect(
-            x: MenuLayout.contentInset,
-            y: 5,
-            width: MenuLayout.width - MenuLayout.contentInset - MenuLayout.horizontalInset,
+            x: lowIcon.frame.maxX + 6,
+            y: iconY - 1,
+            width: highIcon.frame.minX - 6 - (lowIcon.frame.maxX + 6),
             height: 20
         )
-        slider.isContinuous = true
-        brightnessView.addSubview(label)
-        brightnessView.addSubview(slider)
-        brightnessItem.view = brightnessView
-        menu.addItem(brightnessItem)
+        slider.setAccessibilityLabel("Dim Brightness")
 
-        let previewItem = NSMenuItem(
-            title: "Preview Dimming",
-            action: #selector(previewDimming),
-            keyEquivalent: ""
-        )
-        previewItem.target = self
-        previewItem.image = menuImage(named: "play.fill")
-        menu.addItem(previewItem)
+        row.addSubview(label)
+        row.addSubview(value)
+        row.addSubview(lowIcon)
+        row.addSubview(highIcon)
+        row.addSubview(slider)
+        return (row, value, slider)
+    }
+
+    private func makeSymbolImageView(_ symbolName: String, pointSize: CGFloat) -> NSImageView {
+        let configuration = NSImage.SymbolConfiguration(pointSize: pointSize, weight: .medium)
+        let image = NSImage(systemSymbolName: symbolName, accessibilityDescription: nil)?
+            .withSymbolConfiguration(configuration)
+        image?.isTemplate = true
+        let view = NSImageView(image: image ?? NSImage())
+        view.imageScaling = .scaleProportionallyDown
+        view.contentTintColor = .secondaryLabelColor
+        return view
+    }
+
+    private func brightnessText(_ percent: Double) -> String {
+        "\(Int(percent.rounded()))%"
     }
 
     private func formattedDelay(_ seconds: TimeInterval?) -> String {
@@ -399,34 +505,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return minutes == 1 ? "1 min" : "\(minutes) min"
     }
 
-    @objc private func setDisplayDimmingFromMenu(_ sender: NSSwitch) {
+    @objc private func setDisplayDimmingFromPanel(_ sender: NSSwitch) {
         displayDimming.isEnabled = sender.state == .on
-        menu.cancelTracking()
+        refreshPanel()
     }
 
-    @objc private func toggleFromMenu(_ sender: NSSwitch) {
-        menu.cancelTracking()
+    @objc private func toggleFromPanel(_ sender: NSSwitch) {
         if sender.state == .on && !isEnabled {
             enable()
         } else if sender.state == .off && isEnabled {
             disable()
         }
+        refreshPanel()
     }
 
-    @objc private func setScreenSaverSyncFromMenu(_ sender: NSSwitch) {
+    @objc private func setScreenSaverSyncFromPanel(_ sender: NSSwitch) {
         displayDimming.syncWithScreenSaver = sender.state == .on
-        menu.cancelTracking()
+        refreshPanel()
     }
 
-    @objc private func selectDimmingDelay(_ sender: NSMenuItem) {
-        displayDimming.delayMinutes = sender.tag
+    @objc private func selectDimmingDelay(_ sender: NSPopUpButton) {
+        displayDimming.delayMinutes = sender.selectedTag()
     }
 
     @objc private func changeDimBrightness(_ sender: NSSlider) {
         displayDimming.dimBrightness = sender.doubleValue / 100
-        if let label = sender.superview?.viewWithTag(1) as? NSTextField {
-            label.stringValue = "Dim Brightness: \(Int(sender.doubleValue.rounded()))%"
-        }
+        panelControls?.brightnessValue.stringValue = brightnessText(sender.doubleValue)
         // The slider is continuous; log only the value the drag settles on.
         if NSApp.currentEvent?.type != .leftMouseDragged {
             AppLog.log(.settings, "Dim brightness set to \(Int(sender.doubleValue.rounded()))%")
@@ -434,7 +538,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func previewDimming() {
-        AppLog.log(.app, "Preview Dimming chosen from menu")
+        AppLog.log(.app, "Preview Dimming chosen from panel")
+        panel.close()
         activity.noteUserActivity()
         displayDimming.preview { [weak self] in
             self?.presentError(
@@ -442,16 +547,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 message: "ZZZ could not control the brightness of any connected display. Some external displays do not expose brightness control to macOS."
             )
         }
-    }
-
-    private func addLoginItemMenuEntry() {
-        let service = SMAppService.mainApp
-        addSwitchRow(
-            title: "Launch at Login",
-            subtitle: loginItemSubtitle(for: service.status),
-            state: service.status == .enabled ? .on : .off,
-            action: #selector(setLaunchAtLoginFromMenu(_:))
-        )
     }
 
     private func loginItemSubtitle(for status: SMAppService.Status) -> String? {
@@ -465,9 +560,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    @objc private func setLaunchAtLoginFromMenu(_ sender: NSSwitch) {
-        menu.cancelTracking()
+    @objc private func setLaunchAtLoginFromPanel(_ sender: NSSwitch) {
         toggleLaunchAtLogin()
+        refreshPanel()
     }
 
     @objc private func toggleLaunchAtLogin() {
@@ -498,11 +593,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func openAccessibilitySettings() {
+        panel.close()
         accessibility.openSettings()
     }
 
     @objc private func quitApplication() {
-        AppLog.log(.app, "Quit chosen from menu")
+        AppLog.log(.app, "Quit chosen from panel")
+        panel.close()
         disable()
         NSApp.terminate(nil)
     }
