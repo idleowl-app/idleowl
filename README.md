@@ -60,5 +60,5 @@ The first implementation intentionally uses a same-coordinate mouse event. If a 
 # To-dos
 
 - [ ] See if it can be made more generic.
-- [ ] Rename to `DimAwake`?
+- [ ] Rename to `DimAwake`, `Dimnap` or let the agent suggest something better?
 - [ ] HomeBrew repo and install instructions for that - shallow clone, compile from master and/or latest release tag?
