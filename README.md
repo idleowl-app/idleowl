@@ -19,7 +19,7 @@ On first activation, macOS asks for Accessibility access. Enable ZZZ under **Sys
 ## Controls
 
 - Left-click the menu-bar icon to turn ZZZ on or off.
-- Right-click it to configure display dimming, manage Launch at Login, open Accessibility settings when needed, or quit.
+- Right-click it to turn ZZZ on or off from the menu, configure display dimming, manage Launch at Login, open Accessibility settings when needed, or quit.
 - ZZZ always starts off, including when launched at login.
 
 Display dimming is off by default and only runs automatically while ZZZ is on (the eye icon). Its timer can use a selected delay or stay synchronized with the Screen Saver delay shown in the menu. When the timer expires, ZZZ remembers each controllable display's brightness and dims it to the configured level (30% by default). Keyboard, mouse, trackpad, or scroll input restores the remembered brightness, as does turning ZZZ off or quitting. “Preview Dimming” enters the dimmed state after 1.5 seconds without input, regardless of the timer, dimming toggle, or ZZZ state.
