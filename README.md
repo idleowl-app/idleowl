@@ -56,3 +56,7 @@ Launch at Login uses macOS's native login-item service. If macOS requires manual
 12. Run `bin/install`, confirm it prints the log path, and confirm `~/Library/Logs/ZZZ/ZZZ.log` records launch, on/off, dimming, and restore events.
 
 The first implementation intentionally uses a same-coordinate mouse event. If a future macOS version ignores that event, the event routine in `ActivityController` is the isolated place to add a one-pixel out-and-back fallback.
+
+# To-dos
+
+- [ ] Rename to `DimAwake`?
