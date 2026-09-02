@@ -19,8 +19,10 @@ On first activation, macOS asks for Accessibility access. Enable ZZZ under **Sys
 ## Controls
 
 - Left-click the menu-bar icon to turn ZZZ on or off.
-- Right-click it to see status, manage Launch at Login, open Accessibility settings when needed, or quit.
+- Right-click it to configure display dimming, manage Launch at Login, open Accessibility settings when needed, or quit.
 - ZZZ always starts off, including when launched at login.
+
+Display dimming is off by default and only runs automatically while ZZZ is on (the eye icon). Its timer can use a selected delay or stay synchronized with the Screen Saver delay shown in the menu. When the timer expires, ZZZ remembers each controllable display's brightness and dims it to the configured level (30% by default). Keyboard, mouse, trackpad, or scroll input restores the remembered brightness, as does turning ZZZ off or quitting. “Preview Dimming” enters the dimmed state after 1.5 seconds without input, regardless of the timer, dimming toggle, or ZZZ state.
 
 Launch at Login uses macOS's native login-item service. If macOS requires manual approval, the menu shows that state and opens the Login Items settings page.
 
@@ -33,5 +35,7 @@ Launch at Login uses macOS's native login-item service. If macOS requires manual
 5. Revoke Accessibility access while ZZZ is on and confirm the orange icon and warning status appear within five seconds.
 6. Disable and quit ZZZ, checking that its assertion disappears immediately.
 7. Toggle Launch at Login, verify its state in System Settings, then log out and back in. ZZZ should launch in the off state.
+8. Enable display dimming with a short delay and verify that it only dims while ZZZ is on, genuine input restores the exact prior brightness, and ZZZ's periodic stationary mouse event does not restore it.
+9. Enable Screen Saver timer sync and verify the displayed delay and dim timing follow changes made in System Settings.
 
 The first implementation intentionally uses a same-coordinate mouse event. If a future macOS version ignores that event, the event routine in `ActivityController` is the isolated place to add a one-pixel out-and-back fallback.
