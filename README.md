@@ -22,7 +22,11 @@ On first activation, macOS asks for Accessibility access. Enable ZZZ under **Sys
 - Right-click it to turn ZZZ on or off from the menu, configure display dimming, manage Launch at Login, open Accessibility settings when needed, or quit.
 - ZZZ always starts off, including when launched at login.
 
-Display dimming is off by default and only runs automatically while ZZZ is on (the eye icon). Its timer can use a selected delay or stay synchronized with the Screen Saver delay shown in the menu. When the timer expires, ZZZ remembers each controllable display's brightness and dims it to the configured level (30% by default). Keyboard, mouse, trackpad, or scroll input restores the remembered brightness, as does turning ZZZ off or quitting. “Preview Dimming” enters the dimmed state after 1.5 seconds without input, regardless of the timer, dimming toggle, or ZZZ state.
+Display dimming is off by default and only runs automatically while ZZZ is on (the eye icon). Its timer can use a selected delay or stay synchronized with the Screen Saver delay shown in the menu. When the timer expires, ZZZ remembers each controllable display's brightness and dims it to the configured level (30% by default). Keyboard, mouse, trackpad, or scroll input restores the remembered brightness, as does turning ZZZ off or quitting.
+
+ZZZ's stationary keep-awake mouse event does not restore the brightness or restart the dimming timer. Each generated event carries a private marker that the input monitor recognizes and ignores. While keep-awake events are active, dimming also uses ZZZ's own idle clock instead of the macOS system idle clock, because macOS treats generated input as activity. Only genuine user input resets that internal clock and restores the remembered brightness.
+
+“Preview Dimming” enters the dimmed state after 1.5 seconds without input, regardless of the timer, dimming toggle, or ZZZ state.
 
 Launch at Login uses macOS's native login-item service. If macOS requires manual approval, the menu shows that state and opens the Login Items settings page.
 
