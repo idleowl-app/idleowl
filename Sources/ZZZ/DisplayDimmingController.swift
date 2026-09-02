@@ -19,6 +19,7 @@ final class DisplayDimmingController {
     private var isPreviewing = false
     private var previewTimer: Timer?
     private var previewFailure: (() -> Void)?
+    var dimmedStateChanged: ((Bool) -> Void)?
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -85,7 +86,7 @@ final class DisplayDimmingController {
         }
 
         if idleSeconds >= delay {
-            brightnessController.dim(to: Float(dimBrightness))
+            dim()
         }
     }
 
@@ -107,7 +108,21 @@ final class DisplayDimmingController {
         previewTimer = nil
         previewFailure = nil
         isPreviewing = false
+        let wasDimmed = isDimmed
         brightnessController.restore()
+        if wasDimmed {
+            dimmedStateChanged?(false)
+        }
+    }
+
+    @discardableResult
+    private func dim() -> Bool {
+        let wasDimmed = isDimmed
+        let didDim = brightnessController.dim(to: Float(dimBrightness))
+        if didDim && !wasDimmed {
+            dimmedStateChanged?(true)
+        }
+        return didDim
     }
 
     private func schedulePreviewTimer(after delay: TimeInterval = 1.5) {
@@ -117,7 +132,7 @@ final class DisplayDimmingController {
             guard let self else { return }
             self.previewTimer = nil
 
-            let didDim = self.brightnessController.dim(to: Float(self.dimBrightness))
+            let didDim = self.dim()
             self.isPreviewing = didDim
             if !didDim {
                 let failure = self.previewFailure

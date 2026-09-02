@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let activity = ActivityController()
     private let accessibility = AccessibilityController()
     private let displayDimming = DisplayDimmingController()
+    private let badgeOverlay = BadgeOverlayController()
 
     private var isEnabled = false
     private var hasExplainedAccessibility = false
@@ -31,6 +32,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         activity.userDidInteract = { [weak self] in
             self?.displayDimming.userDidInteract()
+        }
+        displayDimming.dimmedStateChanged = { [weak self] isDimmed in
+            if isDimmed {
+                self?.badgeOverlay.start()
+            } else {
+                self?.badgeOverlay.stop()
+            }
         }
         updateStatusItem()
     }
