@@ -116,13 +116,10 @@ final class BadgeOverlayController {
 
 private final class RandomBadgeOverlay {
     private let edgeInset: CGFloat = 24
-    private let fadeOutDuration: TimeInterval = 1.0
-    private let fadeInDuration: TimeInterval = 1.2
     private let panel: NSPanel
     private let badgeView: DockBadgeView
     private var screenFrame: NSRect
     private var isShown = false
-    private var isTransitioning = false
     private var isClosed = false
 
     init(screen: NSScreen) {
@@ -162,9 +159,7 @@ private final class RandomBadgeOverlay {
     func show() {
         guard !isShown else { return }
         isShown = true
-        panel.alphaValue = 0
         panel.orderFrontRegardless()
-        fade(to: 1, duration: fadeInDuration)
     }
 
     func close() {
@@ -174,15 +169,8 @@ private final class RandomBadgeOverlay {
     }
 
     func relocate() {
-        guard isShown, !isTransitioning, !isClosed else { return }
-        isTransitioning = true
-        fade(to: 0, duration: fadeOutDuration) { [weak self] in
-            guard let self, !self.isClosed else { return }
-            self.positionRandomly()
-            self.fade(to: 1, duration: self.fadeInDuration) { [weak self] in
-                self?.isTransitioning = false
-            }
-        }
+        guard isShown, !isClosed else { return }
+        positionRandomly()
     }
 
     private var placementBounds: NSRect {
@@ -233,19 +221,6 @@ private final class RandomBadgeOverlay {
         ))
     }
 
-    private func fade(
-        to alpha: CGFloat,
-        duration: TimeInterval,
-        completion: (() -> Void)? = nil
-    ) {
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = duration
-            context.allowsImplicitAnimation = true
-            panel.animator().alphaValue = alpha
-        } completionHandler: {
-            completion?()
-        }
-    }
 }
 
 private final class DockBadgeView: NSView {
