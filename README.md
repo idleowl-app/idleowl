@@ -62,4 +62,5 @@ The first implementation intentionally uses a same-coordinate mouse event. If a 
 - [ ] See if it can be made more generic.
 - [ ] Rename to `DimAwake`, `Dimnap`, `ActiveNap` or let the agent suggest something better?
 - [ ] MIT license
+- [ ] "About" menu item, that display the version and license info. Version is kept in a VERSION file and increment every time the agent starts to work on a new feature.
 - [ ] HomeBrew repo and install instructions for that - shallow clone, compile from master and/or latest release tag?
