@@ -6,7 +6,6 @@ import IOKit.graphics
 final class DisplayDimmingController {
     private enum DefaultsKey {
         static let enabled = "displayDimmingEnabled"
-        static let syncWithScreenSaver = "displayDimmingSyncWithScreenSaver"
         static let delayMinutes = "displayDimmingDelayMinutes"
         static let brightness = "displayDimmingBrightness"
     }
@@ -29,7 +28,6 @@ final class DisplayDimmingController {
         self.defaults = defaults
         defaults.register(defaults: [
             DefaultsKey.enabled: false,
-            DefaultsKey.syncWithScreenSaver: false,
             DefaultsKey.delayMinutes: 10,
             DefaultsKey.brightness: 0.30
         ])
@@ -44,29 +42,17 @@ final class DisplayDimmingController {
         }
     }
 
-    var syncWithScreenSaver: Bool {
-        get { defaults.bool(forKey: DefaultsKey.syncWithScreenSaver) }
-        set {
-            defaults.set(newValue, forKey: DefaultsKey.syncWithScreenSaver)
-            AppLog.log(.settings, "Sync with Screen Saver \(newValue ? "on" : "off"); "
-                + "effective dimming delay: \(Self.describe(delay: effectiveDelaySeconds))")
-        }
-    }
-
     var delayMinutes: Int {
         get { defaults.integer(forKey: DefaultsKey.delayMinutes) }
         set {
             defaults.set(newValue, forKey: DefaultsKey.delayMinutes)
-            AppLog.log(.settings, "Dimming delay set to \(newValue) min; "
-                + "effective dimming delay: \(Self.describe(delay: effectiveDelaySeconds))")
+            AppLog.log(.settings, "Dimming delay set to \(newValue) min")
         }
     }
 
     var settingsSummary: String {
         "dimming \(isEnabled ? "enabled" : "disabled"), "
-            + "sync with Screen Saver \(syncWithScreenSaver ? "on" : "off"), "
             + "delay \(delayMinutes) min, "
-            + "effective delay \(Self.describe(delay: effectiveDelaySeconds)), "
             + "dim brightness \(Int((dimBrightness * 100).rounded()))%"
     }
 
@@ -83,17 +69,6 @@ final class DisplayDimmingController {
         brightnessController.isDimmed
     }
 
-    var screenSaverDelaySeconds: TimeInterval? {
-        ScreenSaverSettings.idleTimeSeconds()
-    }
-
-    var effectiveDelaySeconds: TimeInterval? {
-        if syncWithScreenSaver {
-            return screenSaverDelaySeconds
-        }
-        return TimeInterval(delayMinutes * 60)
-    }
-
     func setNoSleepActive(_ active: Bool) {
         isNoSleepActive = active
         if !active { restore(reason: "ZZZ turned off") }
@@ -101,7 +76,7 @@ final class DisplayDimmingController {
 
     func evaluate(idleSeconds: TimeInterval) {
         guard !isPreviewing, previewTimer == nil else { return }
-        guard isNoSleepActive, isEnabled, let delay = effectiveDelaySeconds else {
+        guard isNoSleepActive, isEnabled else {
             restore(reason: "dimming not active")
             return
         }
@@ -131,6 +106,7 @@ final class DisplayDimmingController {
 
         let idleSinceDisplayActivity = displayActivityEndedAt.map { max(0, now - $0) }
         let effectiveIdleSeconds = min(idleSeconds, idleSinceDisplayActivity ?? idleSeconds)
+        let delay = TimeInterval(delayMinutes * 60)
         guard effectiveIdleSeconds >= delay, !isDimmed else { return }
 
         AppLog.log(.dimming, "Dimming: idle \(Int(effectiveIdleSeconds)) s ≥ delay \(Int(delay)) s "
@@ -209,44 +185,6 @@ final class DisplayDimmingController {
         }
         RunLoop.main.add(timer, forMode: .common)
         previewTimer = timer
-    }
-
-    private static func describe(delay: TimeInterval?) -> String {
-        guard let delay else { return "off (Screen Saver disabled)" }
-        return "\(Int(delay)) s"
-    }
-}
-
-private enum ScreenSaverSettings {
-    static func idleTimeSeconds() -> TimeInterval? {
-        let applicationID = "com.apple.screensaver" as CFString
-        CFPreferencesAppSynchronize(applicationID)
-
-        let hosts: [CFString] = [kCFPreferencesCurrentHost, kCFPreferencesAnyHost]
-        for host in hosts {
-            guard let value = CFPreferencesCopyValue(
-                "idleTime" as CFString,
-                applicationID,
-                kCFPreferencesCurrentUser,
-                host
-            ) else { continue }
-
-            let seconds: Double?
-            if let number = value as? NSNumber {
-                seconds = number.doubleValue
-            } else if let string = value as? String {
-                seconds = Double(string)
-            } else {
-                seconds = nil
-            }
-
-            if let seconds, seconds > 0 {
-                return seconds
-            }
-            return nil
-        }
-
-        return nil
     }
 }
 

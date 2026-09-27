@@ -7,8 +7,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let enabledSwitch: NSSwitch
         let statusRow: PanelRowButton
         let dimmingSwitch: NSSwitch
-        let syncSwitch: NSSwitch
-        let syncSubtitle: NSTextField
         let delayPopUp: NSPopUpButton
         let brightnessValue: NSTextField
         let brightnessSlider: NSSlider
@@ -238,10 +236,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setSwitch(controls.enabledSwitch, on: isEnabled)
         configureStatusRow(controls.statusRow)
         setSwitch(controls.dimmingSwitch, on: displayDimming.isEnabled)
-        setSwitch(controls.syncSwitch, on: displayDimming.syncWithScreenSaver)
-        controls.syncSubtitle.stringValue = "Current delay: \(formattedDelay(displayDimming.screenSaverDelaySeconds))"
         controls.delayPopUp.selectItem(withTag: displayDimming.delayMinutes)
-        controls.delayPopUp.isEnabled = !displayDimming.syncWithScreenSaver
         controls.brightnessSlider.doubleValue = displayDimming.dimBrightness * 100
         controls.brightnessValue.stringValue = brightnessText(displayDimming.dimBrightness * 100)
         setSwitch(controls.loginSwitch, on: SMAppService.mainApp.status == .enabled)
@@ -273,14 +268,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             action: #selector(setDisplayDimmingFromPanel(_:))
         )
         builder.add(dimming.row)
-
-        let sync = makeSwitchRow(
-            title: "Sync with Screen Saver",
-            subtitle: "Current delay: \(formattedDelay(displayDimming.screenSaverDelaySeconds))",
-            state: displayDimming.syncWithScreenSaver ? .on : .off,
-            action: #selector(setScreenSaverSyncFromPanel(_:))
-        )
-        builder.add(sync.row)
 
         let (delayRow, delayPopUp) = makeDelayRow()
         builder.add(delayRow)
@@ -320,8 +307,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             enabledSwitch: enabledSwitch,
             statusRow: statusRow,
             dimmingSwitch: dimming.toggle,
-            syncSwitch: sync.toggle,
-            syncSubtitle: sync.subtitle!,
             delayPopUp: delayPopUp,
             brightnessValue: brightnessValue,
             brightnessSlider: brightnessSlider,
@@ -446,7 +431,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             popUp.lastItem?.tag = minutes
         }
         popUp.selectItem(withTag: displayDimming.delayMinutes)
-        popUp.isEnabled = !displayDimming.syncWithScreenSaver
         popUp.sizeToFit()
         popUp.frame.origin = NSPoint(
             x: PanelLayout.width - PanelLayout.horizontalInset - popUp.frame.width,
@@ -535,13 +519,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         "\(Int(percent.rounded()))%"
     }
 
-    private func formattedDelay(_ seconds: TimeInterval?) -> String {
-        guard let seconds else { return "Off" }
-        let minutes = Int((seconds / 60).rounded())
-        if minutes < 1 { return "<1 min" }
-        return minutes == 1 ? "1 min" : "\(minutes) min"
-    }
-
     @objc private func setDisplayDimmingFromPanel(_ sender: NSSwitch) {
         displayDimming.isEnabled = sender.state == .on
         refreshPanel()
@@ -553,11 +530,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } else if sender.state == .off && isEnabled {
             disable()
         }
-        refreshPanel()
-    }
-
-    @objc private func setScreenSaverSyncFromPanel(_ sender: NSSwitch) {
-        displayDimming.syncWithScreenSaver = sender.state == .on
         refreshPanel()
     }
 
