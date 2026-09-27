@@ -9,10 +9,10 @@ It requires macOS 26 or newer and has no external dependencies.
 Run:
 
 ```sh
-bin/install
+make install
 ```
 
-This compiles and ad-hoc signs `.build/ZZZ.app`, then copies it to `~/Applications/ZZZ.app`. To build without installing, run `bin/build`.
+This compiles and ad-hoc signs `.build/ZZZ.app`, then copies it to `~/Applications/ZZZ.app`. To build without installing, run `make` or `make build`. To install elsewhere, use `make install INSTALL_DIR="/path/to/Applications"`.
 
 On first activation, macOS asks for Accessibility access. Enable ZZZ under **System Settings → Privacy & Security → Accessibility**. If permission is missing or later revoked, the menu-bar icon turns orange and the right-click menu reports it.
 
@@ -36,7 +36,7 @@ ZZZ's stationary keep-awake mouse event does not restore the brightness or resta
 
 ## Logging
 
-ZZZ writes a timestamped log of what it does and the events it responds to: launch and quit, turning on or off, the display-sleep assertion, Accessibility access changes, each stationary keep-awake mouse event, genuine input that ends an idle period, display activity that suspends dimming (with the owning app and assertion), dimming and brightness restoration per display, badge overlay changes, and every settings change. `bin/install` prints the log location.
+ZZZ writes a timestamped log of what it does and the events it responds to: launch and quit, turning on or off, the display-sleep assertion, Accessibility access changes, each stationary keep-awake mouse event, genuine input that ends an idle period, display activity that suspends dimming (with the owning app and assertion), dimming and brightness restoration per display, badge overlay changes, and every settings change. `make install` prints the log location.
 
 The log lives at `~/Library/Logs/ZZZ/ZZZ.log`. Follow it with `tail -f ~/Library/Logs/ZZZ/ZZZ.log`. When the file grows past 2 MB it is trimmed in place to its most recent 1 MB, with a marker line noting how much was dropped. Entries are also mirrored to the unified log under the `local.zzz.menu-bar` subsystem, so `log stream --predicate 'subsystem == "local.zzz.menu-bar"'` works too.
 
@@ -55,7 +55,7 @@ Launch at Login uses macOS's native login-item service. If macOS requires manual
 9. Enable Screen Saver timer sync and verify the displayed delay and dim timing follow changes made in System Settings.
 10. With numeric Dock badges present, preview dimming and verify the total appears as an extra-large red badge on every display, jumps between random positions about every five seconds, updates when badge values change, never intercepts clicks, and disappears on input or when the total reaches zero.
 11. Play a non-fullscreen video in Safari and Chrome, in QuickTime Player, and in VLC, and join a browser-based video call. For each, leave the computer untouched past the dimming delay and confirm ZZZ does not dim and the log reports `Display activity began` naming the app. Stop playback or leave the call and confirm the log reports `Display activity ended` and the full delay elapses before dimming resumes.
-12. Run `bin/install`, confirm it prints the log path, and confirm `~/Library/Logs/ZZZ/ZZZ.log` records launch, on/off, dimming, and restore events.
+12. Run `make install`, confirm it prints the log path, and confirm `~/Library/Logs/ZZZ/ZZZ.log` records launch, on/off, dimming, and restore events.
 13. On macOS 27.0.0, leave ZZZ running with keep-awake mode off, put the Mac to sleep, and wake it. Confirm Dock restarts once, Spaces keyboard shortcuts work, and the log records one `System woke; running killall Dock` entry and its exit status. Repeat for a second sleep/wake cycle. Display-only wakes and other macOS versions should not restart Dock.
 
 The first implementation intentionally uses a same-coordinate mouse event. If a future macOS version ignores that event, the event routine in `ActivityController` is the isolated place to add a one-pixel out-and-back fallback.

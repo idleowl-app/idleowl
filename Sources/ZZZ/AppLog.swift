@@ -22,7 +22,7 @@ final class AppLog {
     static let retainedTailSize = 1 * 1024 * 1024
     static let subsystem = "local.zzz.menu-bar"
 
-    // bin/install prints this same path; keep the two in sync.
+    // make install prints this same path; keep the two in sync.
     let fileURL: URL
 
     private let queue = DispatchQueue(label: "\(AppLog.subsystem).log", qos: .utility)
