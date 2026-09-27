@@ -32,6 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.setActivationPolicy(.accessory)
         configureStatusItem()
         activity.startObservingUserActivity()
+        observeWakeForSpacesWorkaround()
 
         activity.accessibilityChanged = { [weak self] _ in
             self?.updateStatusItem()
@@ -53,10 +54,46 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        NSWorkspace.shared.notificationCenter.removeObserver(self)
         disable()
         activity.stopObservingUserActivity()
         AppLog.log(.app, "ZZZ terminated")
         AppLog.shared.flush()
+    }
+
+    private func observeWakeForSpacesWorkaround() {
+        let version = ProcessInfo.processInfo.operatingSystemVersion
+        guard version.majorVersion == 27,
+              version.minorVersion == 0,
+              version.patchVersion == 0 else { return }
+
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self,
+            selector: #selector(restartDockAfterWake(_:)),
+            name: NSWorkspace.didWakeNotification,
+            object: nil
+        )
+        AppLog.log(.power, "macOS 27.0 Spaces shortcut workaround enabled")
+    }
+
+    @objc private func restartDockAfterWake(_ notification: Notification) {
+        // macOS 27.0 can lose Spaces keyboard shortcuts after system sleep.
+        // Restart Dock once for each system wake; display wakes do not trigger this.
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/killall")
+        process.arguments = ["Dock"]
+        process.terminationHandler = { process in
+            DispatchQueue.main.async {
+                AppLog.log(.power, "Wake workaround: killall Dock exited with status \(process.terminationStatus)")
+            }
+        }
+
+        do {
+            try process.run()
+            AppLog.log(.power, "System woke; running killall Dock to restore Spaces keyboard shortcuts")
+        } catch {
+            AppLog.log(.power, "Wake workaround could not run killall Dock: \(error.localizedDescription)")
+        }
     }
 
     private func logLaunch() {
