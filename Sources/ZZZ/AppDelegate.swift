@@ -63,7 +63,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let version = ProcessInfo.processInfo.operatingSystemVersion
         guard version.majorVersion == 27,
               version.minorVersion == 0,
-              version.patchVersion == 0 else { return }
+              (0...1).contains(version.patchVersion) else { return }
 
         NSWorkspace.shared.notificationCenter.addObserver(
             self,
