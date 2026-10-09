@@ -18,6 +18,7 @@ final class ControlPanel: NSPanel {
 
     private let effectView = NSVisualEffectView()
     private let borderView = PanelBorderView()
+    private weak var anchorView: NSView?
     private var clickMonitor: Any?
     private var isClosing = false
 
@@ -55,6 +56,7 @@ final class ControlPanel: NSPanel {
     func present(_ content: NSView, below anchor: NSView) {
         install(content)
         guard let anchorWindow = anchor.window, let screen = anchorWindow.screen ?? NSScreen.main else { return }
+        anchorView = anchor
 
         let anchorRect = anchorWindow.convertToScreen(anchor.convert(anchor.bounds, to: nil))
         let size = frame.size
@@ -75,7 +77,7 @@ final class ControlPanel: NSPanel {
         clickMonitor = NSEvent.addGlobalMonitorForEvents(
             matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]
         ) { [weak self] _ in
-            self?.close()
+            self?.dismissForOutsideInteraction()
         }
     }
 
@@ -109,9 +111,20 @@ final class ControlPanel: NSPanel {
 
     override func resignKey() {
         super.resignKey()
-        if isVisible {
-            close()
+        dismissForOutsideInteraction()
+    }
+
+    /// Leave anchor clicks to the status item's action. Menu-bar clicks can be
+    /// reported as outside clicks or take key focus before that action arrives.
+    func dismissForOutsideInteraction() {
+        guard isVisible else { return }
+        if let anchor = anchorView, let window = anchor.window {
+            let anchorRect = window.convertToScreen(anchor.convert(anchor.bounds, to: nil))
+            if anchorRect.contains(NSEvent.mouseLocation) {
+                return
+            }
         }
+        close()
     }
 
     override func cancelOperation(_ sender: Any?) {

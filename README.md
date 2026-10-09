@@ -20,6 +20,7 @@ On first activation, macOS asks for Accessibility access. Enable ZZZ under **Sys
 
 - Left-click the menu-bar icon to turn ZZZ on or off.
 - Right-click it to turn ZZZ on or off from the menu, configure display dimming, manage Launch at Login, open Accessibility settings when needed, or quit.
+- While the panel is open, left-click or right-click the icon again to close it.
 - ZZZ always starts off, including when launched at login.
 
 On macOS 27.0.0 and 27.0.1, ZZZ runs `/usr/bin/killall Dock` once after each system wake to work around Spaces keyboard shortcuts no longer responding after sleep. This works whenever ZZZ is running, even while its keep-awake mode is off. It does not run on display-only wakes or on other macOS versions, including 27.0.2 and 27.1.
@@ -57,6 +58,7 @@ Launch at Login uses macOS's native login-item service. If macOS requires manual
 11. Play a non-fullscreen video in Safari and Chrome, in QuickTime Player, and in VLC, and join a browser-based video call. For each, leave the computer untouched past the dimming delay and confirm ZZZ does not dim and the log reports `Display activity began` naming the app. Stop playback or leave the call and confirm the log reports `Display activity ended` and the full delay elapses before dimming resumes.
 12. Run `make install`, confirm it prints the log path, and confirm `~/Library/Logs/ZZZ/ZZZ.log` records launch, on/off, dimming, and restore events.
 13. On macOS 27.0.0 or 27.0.1, leave ZZZ running with keep-awake mode off, put the Mac to sleep, and wake it. Confirm Dock restarts once, Spaces keyboard shortcuts work, and the log records one `System woke; running killall Dock` entry and its exit status. Repeat for a second sleep/wake cycle. Display-only wakes and other macOS versions should not restart Dock.
+14. Right-click the icon to open the panel, then right-click it again and confirm the panel closes. Reopen it and left-click the icon; confirm the panel closes and ZZZ stays in its current on/off state.
 
 The first implementation intentionally uses a same-coordinate mouse event. If a future macOS version ignores that event, the event routine in `ActivityController` is the isolated place to add a one-pixel out-and-back fallback.
 

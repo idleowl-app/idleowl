@@ -125,7 +125,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         button.target = self
         button.action = #selector(statusItemClicked(_:))
-        button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        button.sendAction(on: [.leftMouseDown, .rightMouseDown])
         button.imagePosition = .imageOnly
         button.setAccessibilityLabel("ZZZ")
     }
@@ -134,13 +134,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         displayDimming.userDidInteract()
         activity.noteUserActivity()
 
-        if NSApp.currentEvent?.type == .rightMouseUp {
-            if panel.isVisible {
-                panel.close()
-            } else {
-                AppLog.log(.app, "Menu-bar icon right-clicked; showing panel")
-                presentPanel()
-            }
+        if panel.isVisible {
+            AppLog.log(.app, "Menu-bar icon clicked; closing panel")
+            panel.close()
+        } else if NSApp.currentEvent?.type == .rightMouseDown {
+            AppLog.log(.app, "Menu-bar icon right-clicked; showing panel")
+            presentPanel()
         } else {
             AppLog.log(.app, "Menu-bar icon left-clicked; toggling ZZZ")
             toggle()
