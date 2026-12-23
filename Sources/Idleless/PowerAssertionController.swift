@@ -45,8 +45,4 @@ final class PowerAssertionController {
         AppLog.log(.power, "Display-sleep assertion released (id \(assertionID))")
         assertionID = 0
     }
-
-    deinit {
-        disable()
-    }
 }

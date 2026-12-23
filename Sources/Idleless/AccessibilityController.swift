@@ -14,12 +14,9 @@ final class AccessibilityController {
     }
 
     /// Shows macOS's prompt, where it still has one.
-    @discardableResult
-    func requestAccess() -> Bool {
-        let options = [
-            kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true
-        ] as CFDictionary
-        return AXIsProcessTrustedWithOptions(options)
+    func requestAccess() {
+        // The value of kAXTrustedCheckOptionPrompt, a global variable that Swift 6 doesn't let us read.
+        _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
     }
 
     /// The steps macOS 27.3 and later need, in System Settings' own words.

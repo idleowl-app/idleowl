@@ -22,12 +22,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: macOS 26
-            runner: macos-26
           - name: macOS 26, Intel
             runner: macos-26-intel
-          - name: macOS 27
-            runner: xcode-27 # GitHub's image with macOS 27
+          # Off for now: GitHub often has no Apple silicon runner free, and the job fails after 15
+          # minutes in the queue, which fails the release too.
+          # - name: macOS 26
+          #   runner: macos-26
+          # - name: macOS 27
+          #   runner: xcode-27 # GitHub's image with macOS 27
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -41,7 +43,7 @@ jobs:
           plutil -lint .build/Idleless.app/Contents/Info.plist
           codesign --verify --strict --verbose=2 .build/Idleless.app
       - name: Test
-        run: make test
+        run: make -j3 test
 
   lint:
     name: Lint workflows and scripts

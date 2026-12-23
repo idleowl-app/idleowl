@@ -14,6 +14,13 @@ private enum DockBadgeCounterTests {
         expectIgnored("!")
         expectIgnored("12 messages")
         expectIgnored("+")
+        expectIgnored("•")
+        expect("99999999999999999999", minimum: .max, isLowerBound: true)
+
+        precondition(DockBadgeCounter.total(of: []) == .zero)
+        precondition(DockBadgeCounter.total(of: ["3", "New", "4"]).displayText == "7")
+        precondition(DockBadgeCounter.total(of: ["99+", "1"]).displayText == "100+")
+        precondition(DockBadgeCounter.total(of: ["\(Int.max)", "1"]) == DockBadgeCount(minimum: .max, isLowerBound: true))
 
         print("DockBadgeCounterTests passed")
     }

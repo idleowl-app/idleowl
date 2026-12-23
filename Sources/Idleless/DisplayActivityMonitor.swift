@@ -54,10 +54,15 @@ final class DisplayActivityMonitor {
         let levelKey = kIOPMAssertionLevelKey as String
         let nameKey = kIOPMAssertionNameKey as String
 
-        for (rawPID, rawAssertions) in assertionsByPID {
-            guard let pid = rawPID as? NSNumber,
-                  pid.int32Value != ownPID,
-                  let assertions = rawAssertions as? [NSDictionary] else {
+        // In a fixed order: with several, the same one has to come first each time, or each look at
+        // them would log a change.
+        let pids = assertionsByPID.allKeys
+            .compactMap { ($0 as? NSNumber)?.int32Value }
+            .filter { $0 != ownPID }
+            .sorted()
+
+        for pid in pids {
+            guard let assertions = assertionsByPID[NSNumber(value: pid)] as? [NSDictionary] else {
                 continue
             }
 
@@ -76,7 +81,7 @@ final class DisplayActivityMonitor {
 
                 return DisplayActivity(
                     processName: assertion[processNameKey] as? String ?? "unknown process",
-                    pid: pid.int32Value,
+                    pid: pid,
                     assertionName: assertion[nameKey] as? String ?? "",
                     assertionType: type ?? matchedType
                 )

@@ -14,25 +14,25 @@ import CoreGraphics
 ///   virtual machine's display has none to control.
 /// - `IDLELESS_SECONDS_PER_MINUTE=<n>` shortens the minutes of the keep-awake and dimming delays.
 enum DebugSupport {
-    private static let environment = ProcessInfo.processInfo.environment
+    nonisolated private static let environment = ProcessInfo.processInfo.environment
 
-    static let isEnabled = environment["IDLELESS_DEBUG"] == "1"
+    nonisolated static let isEnabled = environment["IDLELESS_DEBUG"] == "1"
     static let simulatesBrightness = isEnabled && environment["IDLELESS_SIMULATED_BRIGHTNESS"] == "1"
 
     static let secondsPerMinute: TimeInterval = isEnabled
         ? environment["IDLELESS_SECONDS_PER_MINUTE"].flatMap(TimeInterval.init) ?? 60
         : 60
 
-    private static let stateFolder: URL? = isEnabled
+    nonisolated private static let stateFolder: URL? = isEnabled
         ? environment["IDLELESS_STATE"].map { URL(fileURLWithPath: $0, isDirectory: true) }
         : nil
-    static let logFileURL = stateFolder?.appendingPathComponent("Idleless.log")
+    nonisolated static let logFileURL = stateFolder?.appendingPathComponent("Idleless.log")
     static let defaults: UserDefaults = stateFolder
         .flatMap { UserDefaults(suiteName: $0.appendingPathComponent("settings").path) } ?? .standard
 
     private static var ticker: Timer?
 
-    static func log(_ message: @autoclosure () -> String) {
+    nonisolated static func log(_ message: @autoclosure () -> String) {
         guard isEnabled else { return }
         FileHandle.standardError.write(Data("[idleless] \(message())\n".utf8))
     }
@@ -72,7 +72,7 @@ enum DebugSupport {
         }
         var count = 0
         var lastRect = NSRect.null
-        let timer = Timer(timeInterval: 0.05, repeats: true) { _ in
+        ticker = .onMain(after: 0.05, repeats: true) {
             count += 1
             if let ticks {
                 _ = try? ticks.seekToEnd()
@@ -86,8 +86,6 @@ enum DebugSupport {
                 }
             }
         }
-        RunLoop.main.add(timer, forMode: .common)
-        ticker = timer
     }
 }
 

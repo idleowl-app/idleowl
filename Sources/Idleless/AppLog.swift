@@ -1,10 +1,11 @@
 import Foundation
 import os
+import Synchronization
 
 /// Appends timestamped lines to `~/Library/Logs/Idleless/Idleless.log` and mirrors them to
 /// the unified log (subsystem `io.github.klevo.idleless`). The file is trimmed in place
 /// once it grows past `maximumFileSize`, keeping the most recent `retainedTailSize`.
-final class AppLog {
+nonisolated final class AppLog: Sendable {
     enum Category: String {
         case app = "App"
         case power = "Power"
@@ -18,22 +19,24 @@ final class AppLog {
     }
 
     static let shared = AppLog(fileURL: DebugSupport.logFileURL)
-    static let maximumFileSize = 2 * 1024 * 1024
-    static let retainedTailSize = 1 * 1024 * 1024
-    static let subsystem = "io.github.klevo.idleless"
+    private static let subsystem = "io.github.klevo.idleless"
 
     // make install prints this same path; keep the two in sync.
     let fileURL: URL
 
+    private let maximumFileSize: Int
+    private let retainedTailSize: Int
     private let queue = DispatchQueue(label: "\(AppLog.subsystem).log", qos: .utility)
     private let osLogger = Logger(subsystem: AppLog.subsystem, category: "app")
     private let formatter: DateFormatter
-    private var hasReportedWriteFailure = false
+    private let hasReportedWriteFailure = Mutex(false)
 
-    init(fileURL: URL? = nil) {
+    init(fileURL: URL? = nil, maximumFileSize: Int = 2 * 1024 * 1024, retainedTailSize: Int = 1024 * 1024) {
         self.fileURL = fileURL ?? FileManager.default
             .homeDirectoryForCurrentUser
             .appendingPathComponent("Library/Logs/Idleless/Idleless.log")
+        self.maximumFileSize = maximumFileSize
+        self.retainedTailSize = retainedTailSize
 
         formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
@@ -45,8 +48,9 @@ final class AppLog {
     }
 
     func log(_ category: Category, _ message: String) {
-        let timestamp = formatter.string(from: Date())
-        let line = "\(timestamp) [\(category.rawValue)] \(message)\n"
+        // Some of it is other apps' text, which could otherwise pass for lines of the log.
+        let message = message.split(whereSeparator: \.isNewline).joined(separator: " ")
+        let line = "\(formatter.string(from: Date())) [\(category.rawValue)] \(message)\n"
         osLogger.info("[\(category.rawValue, privacy: .public)] \(message, privacy: .public)")
         DebugSupport.log("[\(category.rawValue)] \(message)")
         queue.async { [self] in
@@ -61,45 +65,44 @@ final class AppLog {
 
     private func append(_ line: String) {
         do {
-            let directory = fileURL.deletingLastPathComponent()
-            try FileManager.default.createDirectory(
-                at: directory,
+            let files = FileManager.default
+            try files.createDirectory(
+                at: fileURL.deletingLastPathComponent(),
                 withIntermediateDirectories: true
             )
-            if !FileManager.default.fileExists(atPath: fileURL.path) {
-                FileManager.default.createFile(atPath: fileURL.path, contents: nil)
+            if !files.fileExists(atPath: fileURL.path) {
+                // It names the apps in use, which is nobody else's business.
+                files.createFile(atPath: fileURL.path, contents: nil, attributes: [.posixPermissions: 0o600])
             }
 
-            let handle = try FileHandle(forWritingTo: fileURL)
+            let handle = try FileHandle(forUpdating: fileURL)
             defer { try? handle.close() }
-            let size = try handle.seekToEnd()
+            try handle.seekToEnd()
             try handle.write(contentsOf: Data(line.utf8))
-
-            if size + UInt64(line.utf8.count) > UInt64(Self.maximumFileSize) {
-                try handle.close()
-                try truncateKeepingTail()
+            let size = try handle.offset()
+            if size > UInt64(maximumFileSize) {
+                try trim(handle, size: size)
             }
         } catch {
-            guard !hasReportedWriteFailure else { return }
-            hasReportedWriteFailure = true
+            let isFirst = hasReportedWriteFailure.withLock { reported in
+                defer { reported = true }
+                return !reported
+            }
+            guard isFirst else { return }
             osLogger.error("Could not write log file \(self.fileURL.path, privacy: .public): \(error.localizedDescription, privacy: .public)")
         }
     }
 
-    private func truncateKeepingTail() throws {
-        let data = try Data(contentsOf: fileURL)
-        guard data.count > Self.retainedTailSize else { return }
-
-        var start = data.count - Self.retainedTailSize
-        if let newline = data[start...].firstIndex(of: UInt8(ascii: "\n")) {
-            start = newline + 1
+    /// Rewrites the file itself rather than replacing it, so that `tail -f` goes on following it.
+    private func trim(_ handle: FileHandle, size: UInt64) throws {
+        try handle.seek(toOffset: size - UInt64(retainedTailSize))
+        var tail = try handle.readToEnd() ?? Data()
+        if let newline = tail.firstIndex(of: UInt8(ascii: "\n")) {
+            tail = tail[(newline + 1)...]
         }
-
-        let dropped = start
         let marker = "\(formatter.string(from: Date())) [App] Log truncated: dropped "
-            + "\(dropped) bytes of older entries (limit \(Self.maximumFileSize) bytes)\n"
-        var trimmed = Data(marker.utf8)
-        trimmed.append(data[start...])
-        try trimmed.write(to: fileURL, options: .atomic)
+            + "\(size - UInt64(tail.count)) bytes of older entries (limit \(maximumFileSize) bytes)\n"
+        try handle.truncate(atOffset: 0)
+        try handle.write(contentsOf: Data(marker.utf8) + tail)
     }
 }

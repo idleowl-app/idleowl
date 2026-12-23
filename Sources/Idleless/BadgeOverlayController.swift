@@ -1,41 +1,27 @@
 import AppKit
 
+/// Shows the total of the Dock's badges over each display while the displays are dimmed.
 final class BadgeOverlayController {
-    private let badgeCounter: DockBadgeCounter
-    private let countPollInterval: TimeInterval = 2
-    private let placementInterval = 4.5...5.5
+    private static let countPollInterval: TimeInterval = 2
+    private static let placementInterval: ClosedRange<TimeInterval> = 4.5...5.5
 
+    private let badgeCounter = DockBadgeCounter()
     private var countTimer: Timer?
+    private var countTask: Task<Void, Never>?
     private var placementTimer: Timer?
-    private var screenObserver: NSObjectProtocol?
-    private var overlays: [NSNumber: RandomBadgeOverlay] = [:]
+    private var overlays: [CGDirectDisplayID: RandomBadgeOverlay] = [:]
     private var currentBadgeCount = DockBadgeCount.zero
-
-    init(badgeCounter: DockBadgeCounter = DockBadgeCounter()) {
-        self.badgeCounter = badgeCounter
-    }
 
     func start() {
         guard countTimer == nil else { return }
 
-        AppLog.log(.badges, "Badge overlay monitoring started (Dock badges polled every \(Int(countPollInterval)) s)")
-        refreshBadgeCount()
-        let countTimer = Timer(timeInterval: countPollInterval, repeats: true) {
-            [weak self] _ in
+        AppLog.log(.badges, "Badge overlay monitoring started "
+            + "(Dock badges polled every \(Int(Self.countPollInterval)) s)")
+        countTimer = .onMain(after: Self.countPollInterval, repeats: true, tolerance: 0.2) { [weak self] in
             self?.refreshBadgeCount()
         }
-        RunLoop.main.add(countTimer, forMode: .common)
-        self.countTimer = countTimer
-
+        refreshBadgeCount()
         scheduleNextPlacement()
-
-        screenObserver = NotificationCenter.default.addObserver(
-            forName: NSApplication.didChangeScreenParametersNotification,
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            self?.reconcileOverlays()
-        }
     }
 
     func stop() {
@@ -43,21 +29,32 @@ final class BadgeOverlayController {
         AppLog.log(.badges, "Badge overlay monitoring stopped; closing \(overlays.count) overlay(s)")
         countTimer?.invalidate()
         countTimer = nil
+        countTask?.cancel()
+        countTask = nil
         placementTimer?.invalidate()
         placementTimer = nil
-
-        if let screenObserver {
-            NotificationCenter.default.removeObserver(screenObserver)
-            self.screenObserver = nil
-        }
-
-        overlays.values.forEach { $0.close() }
-        overlays.removeAll()
         currentBadgeCount = .zero
+        reconcileOverlays()
+    }
+
+    /// A display was connected, disconnected or changed.
+    func displaysChanged() {
+        reconcileOverlays()
     }
 
     private func refreshBadgeCount() {
-        let badgeCount = badgeCounter.currentCount()
+        // The last count may still be waiting for the Dock.
+        guard countTask == nil else { return }
+        countTask = Task { [weak self, badgeCounter] in
+            let badgeCount = await badgeCounter.currentCount()
+            guard !Task.isCancelled, let self else { return }
+            countTask = nil
+            // Without an answer, such as while the Dock restarts, the last count stands.
+            if let badgeCount { show(badgeCount) }
+        }
+    }
+
+    private func show(_ badgeCount: DockBadgeCount) {
         guard badgeCount != currentBadgeCount else { return }
         currentBadgeCount = badgeCount
         reconcileOverlays()
@@ -67,132 +64,77 @@ final class BadgeOverlayController {
     }
 
     private func reconcileOverlays() {
-        guard currentBadgeCount.minimum > 0 else {
-            overlays.values.forEach { $0.close() }
-            overlays.removeAll()
-            return
-        }
-
-        let screens = NSScreen.screens
-        let currentScreenIDs = Set(screens.compactMap(Self.screenID))
-
-        let removedScreenIDs = overlays.keys.filter { !currentScreenIDs.contains($0) }
-        for screenID in removedScreenIDs {
-            overlays.removeValue(forKey: screenID)?.close()
-        }
-
-        for screen in screens {
-            guard let screenID = Self.screenID(screen) else { continue }
-            let overlay: RandomBadgeOverlay
-            if let existingOverlay = overlays[screenID] {
-                overlay = existingOverlay
-                overlay.updateScreen(screen)
-            } else {
-                overlay = RandomBadgeOverlay(screen: screen)
-                overlays[screenID] = overlay
+        var closing = overlays
+        overlays = [:]
+        if currentBadgeCount.minimum > 0 {
+            for screen in NSScreen.screens {
+                guard let displayID = screen.displayID else { continue }
+                let overlay = closing.removeValue(forKey: displayID) ?? RandomBadgeOverlay()
+                overlay.show(currentBadgeCount.displayText, on: screen.frame)
+                overlays[displayID] = overlay
             }
-            overlay.update(text: currentBadgeCount.displayText)
-            overlay.show()
         }
+        closing.values.forEach { $0.close() }
     }
 
     private func scheduleNextPlacement() {
-        placementTimer?.invalidate()
-        let timer = Timer(
-            timeInterval: TimeInterval.random(in: placementInterval),
-            repeats: false
-        ) { [weak self] _ in
-            guard let self, self.countTimer != nil else { return }
-            self.overlays.values.forEach { $0.relocate() }
-            self.scheduleNextPlacement()
+        placementTimer = .onMain(after: .random(in: Self.placementInterval), tolerance: 0.2) { [weak self] in
+            guard let self else { return }
+            overlays.values.forEach { $0.relocate() }
+            scheduleNextPlacement()
         }
-        timer.tolerance = 0.2
-        RunLoop.main.add(timer, forMode: .common)
-        placementTimer = timer
-    }
-
-    private static func screenID(_ screen: NSScreen) -> NSNumber? {
-        screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber
-    }
-
-    deinit {
-        stop()
     }
 }
 
+/// The badge's size, for its text to fit on the screen.
+struct DockBadgeLayout: Equatable {
+    static let edgeInset: CGFloat = 24
+
+    let diameter: CGFloat
+    /// The badge and the margin its shadow needs.
+    let size: NSSize
+
+    init(text: String, screenSize: NSSize) {
+        let preferred = min(660, max(450, min(screenSize.width, screenSize.height) * 0.60))
+        let preferredSize = Self.size(of: text, diameter: preferred)
+        let scale = min(
+            1,
+            (screenSize.width - Self.edgeInset * 2) / preferredSize.width,
+            (screenSize.height - Self.edgeInset * 2) / preferredSize.height
+        )
+        diameter = preferred * scale
+        size = NSSize(width: preferredSize.width * scale, height: preferredSize.height * scale)
+    }
+
+    var shadowMargin: CGFloat { Self.shadowMargin(diameter: diameter) }
+
+    var font: NSFont { Self.font(diameter: diameter) }
+
+    private static func size(of text: String, diameter: CGFloat) -> NSSize {
+        let textWidth = (text as NSString).size(withAttributes: [.font: font(diameter: diameter)]).width
+        let margins = shadowMargin(diameter: diameter) * 2
+        return NSSize(width: max(diameter, textWidth + diameter * 0.42) + margins, height: diameter + margins)
+    }
+
+    private static func shadowMargin(diameter: CGFloat) -> CGFloat { diameter * 0.09 }
+
+    private static func font(diameter: CGFloat) -> NSFont {
+        .monospacedDigitSystemFont(ofSize: diameter * 0.56, weight: .regular)
+    }
+}
+
+/// One display's badge, which moves about so as not to burn in.
 private final class RandomBadgeOverlay {
-    private let edgeInset: CGFloat = 24
-    private let panel: NSPanel
-    private let badgeView: DockBadgeView
-    private var screenFrame: NSRect
-    private var isShown = false
-    private var isClosed = false
+    private let panel = NSPanel(
+        contentRect: .zero,
+        styleMask: [.borderless, .nonactivatingPanel],
+        backing: .buffered,
+        defer: false
+    )
+    private let badgeView = DockBadgeView()
+    private var screenFrame = NSRect.zero
 
-    init(screen: NSScreen) {
-        screenFrame = screen.frame
-
-        let diameter = min(660, max(450, min(screen.frame.width, screen.frame.height) * 0.60))
-        badgeView = DockBadgeView(diameter: diameter)
-        panel = NSPanel(
-            contentRect: NSRect(origin: .zero, size: badgeView.preferredSize),
-            styleMask: [.borderless, .nonactivatingPanel],
-            backing: .buffered,
-            defer: false,
-            screen: screen
-        )
-
-        configurePanel()
-        positionRandomly()
-    }
-
-    func update(text: String) {
-        guard badgeView.text != text else { return }
-        let oldCenter = NSPoint(x: panel.frame.midX, y: panel.frame.midY)
-        badgeView.text = text
-        panel.setContentSize(badgeView.preferredSize)
-        panel.setFrameOrigin(NSPoint(
-            x: oldCenter.x - panel.frame.width / 2,
-            y: oldCenter.y - panel.frame.height / 2
-        ))
-        constrainToScreen()
-    }
-
-    func updateScreen(_ screen: NSScreen) {
-        screenFrame = screen.frame
-        constrainToScreen()
-    }
-
-    func show() {
-        guard !isShown else { return }
-        isShown = true
-        panel.orderFrontRegardless()
-    }
-
-    func close() {
-        isClosed = true
-        panel.orderOut(nil)
-        panel.close()
-    }
-
-    func relocate() {
-        guard isShown, !isClosed else { return }
-        positionRandomly()
-    }
-
-    private var placementBounds: NSRect {
-        let minimumX = screenFrame.minX + edgeInset
-        let minimumY = screenFrame.minY + edgeInset
-        let maximumX = max(minimumX, screenFrame.maxX - panel.frame.width - edgeInset)
-        let maximumY = max(minimumY, screenFrame.maxY - panel.frame.height - edgeInset)
-        return NSRect(
-            x: minimumX,
-            y: minimumY,
-            width: maximumX - minimumX,
-            height: maximumY - minimumY
-        )
-    }
-
-    private func configurePanel() {
+    init() {
         panel.contentView = badgeView
         panel.backgroundColor = .clear
         panel.isOpaque = false
@@ -202,68 +144,70 @@ private final class RandomBadgeOverlay {
         panel.isReleasedWhenClosed = false
         panel.animationBehavior = .none
         panel.level = NSWindow.Level(rawValue: NSWindow.Level.screenSaver.rawValue - 1)
-        panel.collectionBehavior = [
-            .canJoinAllSpaces,
-            .fullScreenAuxiliary,
-            .stationary,
-            .ignoresCycle
-        ]
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         panel.setAccessibilityElement(false)
     }
 
-    private func positionRandomly() {
+    func show(_ text: String, on screenFrame: NSRect) {
+        guard badgeView.text != text || self.screenFrame != screenFrame else { return }
+        let isPlaced = panel.isVisible && self.screenFrame == screenFrame
+        let center = NSPoint(x: panel.frame.midX, y: panel.frame.midY)
+        self.screenFrame = screenFrame
+
+        let layout = DockBadgeLayout(text: text, screenSize: screenFrame.size)
+        badgeView.text = text
+        badgeView.layoutMetrics = layout
+        panel.setContentSize(layout.size)
+        if isPlaced {
+            // Around the same point, as far as the edges allow.
+            let bounds = placementBounds
+            panel.setFrameOrigin(NSPoint(
+                x: min(max(center.x - layout.size.width / 2, bounds.minX), bounds.maxX),
+                y: min(max(center.y - layout.size.height / 2, bounds.minY), bounds.maxY)
+            ))
+        } else {
+            relocate()
+        }
+        panel.orderFrontRegardless()
+    }
+
+    func close() {
+        panel.close()
+    }
+
+    func relocate() {
         let bounds = placementBounds
         panel.setFrameOrigin(NSPoint(
-            x: bounds.minX + bounds.width * CGFloat.random(in: 0...1),
-            y: bounds.minY + bounds.height * CGFloat.random(in: 0...1)
+            x: .random(in: bounds.minX...bounds.maxX),
+            y: .random(in: bounds.minY...bounds.maxY)
         ))
         DebugSupport.logPosition(of: "badge overlay", at: panel.frame)
     }
 
-    private func constrainToScreen() {
-        let bounds = placementBounds
-        panel.setFrameOrigin(NSPoint(
-            x: min(max(panel.frame.minX, bounds.minX), bounds.maxX),
-            y: min(max(panel.frame.minY, bounds.minY), bounds.maxY)
-        ))
+    /// Where the panel's origin may be.
+    private var placementBounds: NSRect {
+        let area = screenFrame.insetBy(dx: DockBadgeLayout.edgeInset, dy: DockBadgeLayout.edgeInset)
+        return NSRect(
+            x: area.minX,
+            y: area.minY,
+            width: max(0, area.width - panel.frame.width),
+            height: max(0, area.height - panel.frame.height)
+        )
     }
-
 }
 
 private final class DockBadgeView: NSView {
-    private let diameter: CGFloat
     var text = "" {
         didSet { needsDisplay = true }
     }
-
-    init(diameter: CGFloat) {
-        self.diameter = diameter
-        super.init(frame: NSRect(origin: .zero, size: NSSize(width: diameter, height: diameter)))
+    var layoutMetrics: DockBadgeLayout? {
+        didSet { needsDisplay = true }
     }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    var preferredSize: NSSize {
-        let textWidth = (text as NSString).size(withAttributes: [.font: badgeFont]).width
-        let badgeWidth = max(diameter, ceil(textWidth + diameter * 0.42))
-        let shadowMargin = diameter * 0.09
-        return NSSize(
-            width: badgeWidth + shadowMargin * 2,
-            height: diameter + shadowMargin * 2
-        )
-    }
-
-    override var isOpaque: Bool { false }
 
     override func draw(_ dirtyRect: NSRect) {
-        super.draw(dirtyRect)
-        guard !text.isEmpty else { return }
-
-        let shadowMargin = diameter * 0.09
-        let badgeRect = bounds.insetBy(dx: shadowMargin, dy: shadowMargin)
+        guard let layoutMetrics, !text.isEmpty else { return }
+        let diameter = layoutMetrics.diameter
+        let badgeRect = bounds.insetBy(dx: layoutMetrics.shadowMargin, dy: layoutMetrics.shadowMargin)
         let path = NSBezierPath(
             roundedRect: badgeRect,
             xRadius: diameter / 2,
@@ -291,7 +235,7 @@ private final class DockBadgeView: NSView {
         let paragraph = NSMutableParagraphStyle()
         paragraph.alignment = .center
         let attributes: [NSAttributedString.Key: Any] = [
-            .font: badgeFont,
+            .font: layoutMetrics.font,
             .foregroundColor: NSColor.white,
             .paragraphStyle: paragraph
         ]
@@ -304,9 +248,5 @@ private final class DockBadgeView: NSView {
             height: textSize.height
         )
         string.draw(in: textRect, withAttributes: attributes)
-    }
-
-    private var badgeFont: NSFont {
-        NSFont.monospacedDigitSystemFont(ofSize: diameter * 0.56, weight: .regular)
     }
 }

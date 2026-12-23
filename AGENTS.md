@@ -1,6 +1,6 @@
 # Working on Idleless
 
-[README.md](README.md) describes the app, how to build it, its log and its tests.
+[README.md](README.md) describes the app, how to build it, its log and its tests. [PLAN.md](PLAN.md) has the decisions behind it.
 
 ## Keep private information out
 
@@ -11,18 +11,25 @@ This repo is public, its history included: a later commit doesn't take back what
 - Use neutral stand-ins: `~` or `$HOME`, `another VM`, `another project`, `example.com`, `[app]`. Invent test data; don't copy it from a real log, Dock, screen or database.
 - What you know from your own instructions, skills, memory or other repos is private unless this repo already says it. Don't quote it here, and don't name a private term here as an example of what to avoid.
 - Files copied in from elsewhere, `script/e2e/kit/` above all, follow the same rules. Read their diff each time they're vendored. Fix a problem at its source, then vendor again.
-- Before each commit, read the whole of `git diff --cached` and the message for the above. Leave logs, screenshots and end-to-end output in the ignored `target/`.
+- Before each commit, read the whole of `git diff --cached` and the message for the above. Leave logs, screenshots and end-to-end output in the ignored `target/`. The one exception is the README's picture, `docs/dimmed-badge.jpg`: taken in the VM with an invented badge and nothing else on screen, then darkened, since a screenshot doesn't show a display's brightness.
 - If you find something private, stop and tell the user before pushing. If it's already pushed, say so and don't rewrite history on your own: which fix is right is the user's decision.
+
+## Code
+
+- It's built in Swift 6 mode with everything on the main actor by default; mark what isn't `nonisolated`. Keep the build free of warnings.
+- Take what a unit test can't have (the clock, displays, input) as a parameter, as `ActivitySystem` and `DisplayBrightness` do.
+- Observe input only while it's needed. Idleless shouldn't see keys, or wake for each move of the mouse, while it's off.
+- Don't open an alert from a `DispatchQueue.main` block: nothing else on the main queue would run until it's closed.
 
 ## Unit tests
 
-- Run `make test` after a change to the app. `.github/workflows/ci.yml` runs it on macOS 26 and 27.
-- Pin actions in `.github/workflows/` to a full commit SHA, with the version in a comment. Dependabot updates both.
+- Run `make -j4 test` after a change to the app. Each `Tests/*Tests.swift` is a program of its own.
+- `.github/workflows/ci.yml` runs them on macOS 26 on Intel only for now, so `make -j4 test` on the Mac is the one check on Apple silicon and macOS 27. Pin actions to a full commit SHA, with the version in a comment. Dependabot updates both.
 
 ## End-to-end tests
 
 - Load the `macos-vm-e2e` skill before running, writing or debugging a scenario, and run `script/vm/start` when work begins on something that needs a run. Leave the VM running: other projects share it.
-- After a change to the app, run `script/vm/e2e` and look at the screenshots in `target/e2e-vm/<timestamp>/`. While fixing something, run the scenarios it touches by name.
+- After a change to the app, run `script/vm/e2e` and look at the screenshots in `target/e2e-vm/<timestamp>/`. While fixing something, run only the scenarios it touches.
 - Never run `script/e2e/run` on the Mac itself unless asked: it takes over the mouse and keyboard. `.github/workflows/e2e.yml` may, because its runner is a VM that is thrown away.
 - Never edit `script/e2e/kit/`. Change it in the skill and vendor it again.
 - The app's side is `Sources/Idleless/DebugSupport.swift`, all of it off without `IDLELESS_DEBUG=1`. Its header lists the variables.
