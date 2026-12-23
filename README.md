@@ -96,5 +96,5 @@ The first implementation intentionally uses a same-coordinate mouse event. If a 
 
 - [ ] See if it can be made more generic. The "prevent idle" interval should be configurable.
 - [ ] Remove the `killAll` functionality - it's not related to the purpose of this app.
-- [ ] "About" menu item, that display the version and license info. Version is kept in a VERSION file and increment every time the agent starts to work on a new feature.
+- [ ] "About" menu item, that display the version and license.
 - [ ] HomeBrew repo and install instructions for that - shallow clone, compile from master and/or latest release tag?
