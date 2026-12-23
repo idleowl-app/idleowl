@@ -20,7 +20,7 @@
 # the checks, the summary) is the macos-vm-e2e skill's kit, vendored in script/e2e/kit/ (edit it in
 # the skill, never here); config.sh says what it needs of Idleless.
 set -uo pipefail
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/../.." || exit
 source script/e2e/config.sh
 source script/e2e/kit/e2e.sh
 

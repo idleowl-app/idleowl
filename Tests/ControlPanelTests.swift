@@ -7,16 +7,18 @@ private enum ControlPanelTests {
         app.setActivationPolicy(.accessory)
         precondition(NSScreen.main != nil, "ControlPanelTests require a macOS display session")
 
-        // Position the anchor around the cursor without moving the user's mouse.
-        let mouse = NSEvent.mouseLocation
+        // The anchor covers every screen, so the cursor is over it even if the user moves the mouse,
+        // or is moved clear of them all. Its window stays hidden, and the panels open below the screens.
+        let overCursor = NSScreen.screens.reduce(NSRect.null) { $0.union($1.frame) }.insetBy(dx: -100, dy: -100)
+        let awayFromCursor = overCursor.offsetBy(dx: overCursor.width, dy: 0)
         let anchorWindow = NSWindow(
-            contentRect: NSRect(x: mouse.x - 10, y: mouse.y - 10, width: 20, height: 20),
+            contentRect: overCursor,
             styleMask: [.borderless],
             backing: .buffered,
             defer: false
         )
         anchorWindow.isReleasedWhenClosed = false
-        let anchor = NSView(frame: NSRect(x: 0, y: 0, width: 20, height: 20))
+        let anchor = NSView(frame: NSRect(origin: .zero, size: overCursor.size))
         anchorWindow.contentView = anchor
 
         let panel = ControlPanel()
@@ -39,7 +41,7 @@ private enum ControlPanelTests {
         precondition(!panel.isVisible)
         precondition(closeCount == 1)
 
-        anchorWindow.setFrameOrigin(NSPoint(x: mouse.x + 1_000, y: mouse.y + 1_000))
+        anchorWindow.setFrameOrigin(awayFromCursor.origin)
         present()
         panel.dismissForOutsideInteraction()
         precondition(!panel.isVisible, "Other outside clicks must still dismiss the panel")
@@ -50,7 +52,7 @@ private enum ControlPanelTests {
         precondition(!panel.isVisible, "Losing key focus away from the anchor must dismiss the panel")
         precondition(closeCount == 3)
 
-        anchorWindow.setFrameOrigin(NSPoint(x: mouse.x - 10, y: mouse.y - 10))
+        anchorWindow.setFrameOrigin(overCursor.origin)
         present()
         panel.cancelOperation(nil)
         precondition(!panel.isVisible, "Escape must dismiss even with the cursor over the anchor")

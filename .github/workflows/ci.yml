@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call: # release.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Build and test (${{ matrix.name }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS 26
+            runner: macos-26
+          - name: macOS 26, Intel
+            runner: macos-26-intel
+          - name: macOS 27
+            runner: xcode-27 # GitHub's image with macOS 27
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Show versions
+        run: sw_vers && swiftc --version
+      - name: Build
+        run: make build
+      - name: Check the app bundle
+        run: |
+          plutil -lint .build/Idleless.app/Contents/Info.plist
+          codesign --verify --strict --verbose=2 .build/Idleless.app
+      - name: Test
+        run: make test
+
+  lint:
+    name: Lint workflows and scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: actionlint
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+      # Not script/e2e/kit/, which is vendored. The excluded checks don't suit scripts that share
+      # variables with the kit, or that split a point's "x y" into two arguments.
+      - name: ShellCheck
+        run: >-
+          shellcheck --shell=bash --severity=warning --exclude=SC2034,SC2046,SC2120,SC2154
+          script/e2e/run script/e2e/config.sh script/vm/e2e script/vm/start

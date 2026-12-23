@@ -12,11 +12,13 @@ TARGET_ARCH := $(shell uname -m)
 SWIFT_FLAGS := -sdk "$(SDK_PATH)" \
 	-target "$(TARGET_ARCH)-apple-macosx26.0" \
 	-module-cache-path "$(BUILD_DIR)/ModuleCache"
+FRAMEWORKS := -framework AppKit -framework ApplicationServices \
+	-framework IOKit -framework ServiceManagement
 
 # "-" is an ad-hoc signature, which changes with every build.
 CODESIGN_IDENTITY ?= -
 
-.PHONY: build install
+.PHONY: build test install
 
 build:
 	@case "$(TARGET_ARCH)" in arm64|x86_64) ;; \
@@ -29,11 +31,20 @@ build:
 	"$(BUILD_DIR)/generate-app-icon" Resources/AppIcon.svg "$(ICONSET_DIR)"
 	iconutil --convert icns --output "$(CONTENTS_DIR)/Resources/AppIcon.icns" "$(ICONSET_DIR)"
 	swiftc $(SWIFT_FLAGS) -O -whole-module-optimization \
-		-framework AppKit -framework ApplicationServices \
-		-framework IOKit -framework ServiceManagement \
+		$(FRAMEWORKS) \
 		Sources/Idleless/*.swift -o "$(CONTENTS_DIR)/MacOS/Idleless"
 	codesign --force --timestamp=none --sign "$(CODESIGN_IDENTITY)" --identifier io.github.klevo.idleless "$(APP_DIR)"
 	@echo "Built $(APP_DIR)"
+
+# Each test is a program of its own, built with the app's sources in place of its main.swift.
+test:
+	mkdir -p "$(BUILD_DIR)"
+	@set -e; for source in Tests/*Tests.swift; do \
+		binary="$(BUILD_DIR)/$$(basename "$$source" .swift)"; \
+		swiftc $(SWIFT_FLAGS) $(FRAMEWORKS) \
+			$(filter-out %/main.swift,$(wildcard Sources/Idleless/*.swift)) "$$source" -o "$$binary"; \
+		"$$binary"; \
+	done
 
 # Sign with the keychain's first code-signing certificate, if it has one, so that macOS sees each
 # build as the same app and keeps its Accessibility access.

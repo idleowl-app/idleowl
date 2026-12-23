@@ -1,4 +1,12 @@
+<div align="center">
+
+<img src="Resources/AppIcon.svg" width="128" height="128" alt="Idleless app icon: an owl with wide-open amber eyes">
+
 # Idleless
+
+[![CI](https://github.com/klevo/idleless/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/klevo/idleless/actions/workflows/ci.yml)
+
+</div>
 
 Idleless is a native, menu-bar-only macOS app. While enabled, it prevents idle display sleep and posts a stationary mouse-move event after four minutes without input, so apps that watch for idle time keep seeing activity. The pointer does not visibly move.
 
@@ -54,6 +62,12 @@ The log lives at `~/Library/Logs/Idleless/Idleless.log`. Follow it with `tail -f
 
 Launch at Login uses macOS's native login-item service. If macOS requires manual approval, the menu shows that state and opens the Login Items settings page.
 
+## Tests
+
+`make test` builds and runs the unit tests in `Tests/`.
+
+On every pull request and push to `main`, GitHub Actions builds the app and runs these tests on macOS 26 (Apple silicon and Intel) and macOS 27, and checks the workflows and shell scripts. On pull requests from outside contributors, the run waits for the maintainer's approval.
+
 ## End-to-end tests
 
 `script/vm/e2e` builds the app and tests it in the `macos-dev` [Lima](https://lima-vm.io) virtual machine with real clicks and keys, so your own mouse and keyboard stay yours. It checks the app's log, its settings and macOS's power assertions, and moves the results, logs and screenshots to `target/e2e-vm/<timestamp>/`.
@@ -66,6 +80,8 @@ script/vm/e2e --no-build idle   # with the app already built
 ```
 
 Each scenario launches Idleless on new settings and a log of its own. The display's brightness is simulated, because a virtual machine's display has none to control, and the idle scenarios shorten a minute to five seconds. The machinery in `script/e2e/kit/` is shared with other projects and copied from the `macos-vm-e2e` skill; don't edit it here.
+
+As a trial, the **End-to-end tests (trial)** workflow runs the same scenarios on GitHub's own macOS runner, without Lima. Start it by hand from the repository's Actions tab. It attaches the screenshots and logs to the run.
 
 The suite doesn't cover real display brightness, more than one display, missing Accessibility access (the app has Terminal's in the VM), Launch at Login, sleep and wake, or how other apps react to the keep-awake events. Check those by hand.
 
@@ -87,6 +103,14 @@ The suite doesn't cover real display brightness, more than one display, missing 
 14. Right-click the icon to open the panel, then right-click it again and confirm the panel closes. Reopen it and left-click the icon; confirm the panel closes and Idleless stays in its current on/off state.
 
 The first implementation intentionally uses a same-coordinate mouse event. If a future macOS version ignores that event, the event routine in `ActivityController` is the isolated place to add a one-pixel out-and-back fallback.
+
+## Releases
+
+Releases are source only: there is no app to download, so build it as described above.
+
+1. Raise `CFBundleShortVersionString` and `CFBundleVersion` in `Resources/Info.plist`, and commit.
+2. Tag that commit with the same version, such as `v1.6.0`, and push the tag.
+3. GitHub Actions checks that the tag matches, runs CI and drafts a release. Review its notes and publish it.
 
 # License
 
