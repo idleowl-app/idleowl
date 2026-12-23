@@ -14,11 +14,16 @@ This repo is public, its history included: a later commit doesn't take back what
 - Before each commit, read the whole of `git diff --cached` and the message for the above. Leave logs, screenshots and end-to-end output in the ignored `target/`.
 - If you find something private, stop and tell the user before pushing. If it's already pushed, say so and don't rewrite history on your own: which fix is right is the user's decision.
 
+## Unit tests
+
+- Run `make test` after a change to the app. `.github/workflows/ci.yml` runs it on macOS 26 and 27.
+- Pin actions in `.github/workflows/` to a full commit SHA, with the version in a comment. Dependabot updates both.
+
 ## End-to-end tests
 
 - Load the `macos-vm-e2e` skill before running, writing or debugging a scenario, and run `script/vm/start` when work begins on something that needs a run. Leave the VM running: other projects share it.
 - After a change to the app, run `script/vm/e2e` and look at the screenshots in `target/e2e-vm/<timestamp>/`. While fixing something, run the scenarios it touches by name.
-- Never run `script/e2e/run` on the Mac itself unless asked: it takes over the mouse and keyboard.
+- Never run `script/e2e/run` on the Mac itself unless asked: it takes over the mouse and keyboard. `.github/workflows/e2e.yml` may, because its runner is a VM that is thrown away.
 - Never edit `script/e2e/kit/`. Change it in the skill and vendor it again.
 - The app's side is `Sources/Idleless/DebugSupport.swift`, all of it off without `IDLELESS_DEBUG=1`. Its header lists the variables.
 - macOS passes clicks on the menu-bar icon to the app without the driver's tag. Use the `click_icon` and `right_click_icon` helpers, which post once and wait for the app's log. Use `drive session …` for keys to the panel, for its pop-up menu and for alerts.

@@ -1,0 +1,53 @@
+# A trial, started by hand: the end-to-end tests on GitHub's runner itself, a macOS VM that is thrown
+# away afterwards and lets bash control and record the screen. script/vm/e2e is the usual way.
+name: End-to-end tests (trial)
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: Runner (xcode-27 has macOS 27)
+        type: choice
+        options: [macos-26, xcode-27]
+        default: macos-26
+      scenarios:
+        description: Scenarios, separated by spaces (all if empty)
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: End-to-end (${{ inputs.runner }})
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The panel scenario clicks its window.
+      - name: Open Terminal
+        run: open -a Terminal && sleep 5
+      - name: Run the scenarios
+        shell: bash
+        env:
+          SCENARIOS: ${{ inputs.scenarios }}
+        run: |
+          read -ra scenarios <<<"$SCENARIOS"
+          script/e2e/run "${scenarios[@]}"
+      # The driver's pipes, which the upload can't read.
+      - name: Remove pipes from the output
+        if: always()
+        run: if [ -d target/e2e ]; then find target/e2e -type p -delete; fi
+      - name: Upload screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-${{ inputs.runner }}
+          path: |
+            target/e2e/
+            !target/e2e/uihelper*
+          if-no-files-found: warn
+          retention-days: 7
