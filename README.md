@@ -14,6 +14,10 @@ Idleless is a menu-bar app that keeps your Mac awake, and apps from seeing you a
 
 It's native, has no dependencies and needs macOS 26 or newer.
 
+## Before you use it
+
+Idleless prevents display sleep and simulates user activity while enabled. This may interfere with automatic screen locking, increase power consumption and affect activity reporting in other applications. Always manually lock your Mac before leaving it unattended. Use Idleless only where permitted.
+
 ## Install
 
 There is no download: build it from source, with Xcode or its command line tools.
