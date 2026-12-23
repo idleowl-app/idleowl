@@ -39,6 +39,7 @@ final class ControlPanel: NSPanel {
         isReleasedWhenClosed = false
         animationBehavior = .none
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+        autorecalculatesKeyViewLoop = true
 
         effectView.material = .popover
         effectView.blendingMode = .behindWindow
@@ -74,6 +75,7 @@ final class ControlPanel: NSPanel {
             animator().alphaValue = 1
         }
 
+        removeClickMonitor()
         clickMonitor = NSEvent.addGlobalMonitorForEvents(
             matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]
         ) { [weak self] _ in
@@ -101,12 +103,16 @@ final class ControlPanel: NSPanel {
     override func close() {
         guard !isClosing else { return }
         isClosing = true
-        if let clickMonitor {
-            NSEvent.removeMonitor(clickMonitor)
-            self.clickMonitor = nil
-        }
+        removeClickMonitor()
         super.close()
         onClose?()
+    }
+
+    private func removeClickMonitor() {
+        if let clickMonitor {
+            NSEvent.removeMonitor(clickMonitor)
+        }
+        clickMonitor = nil
     }
 
     override func resignKey() {
@@ -213,7 +219,7 @@ final class PanelRowButton: NSControl {
     var title: String {
         didSet {
             titleLabel.stringValue = title
-            setAccessibilityLabel(title)
+            updateAccessibility()
         }
     }
 
@@ -231,7 +237,9 @@ final class PanelRowButton: NSControl {
     var isInteractive = true {
         didSet {
             isHovered = false
+            isPressed = false
             updateColors()
+            updateAccessibility()
         }
     }
 
@@ -268,9 +276,9 @@ final class PanelRowButton: NSControl {
         )
         addSubview(titleLabel)
 
+        focusRingType = .exterior
         setAccessibilityElement(true)
-        setAccessibilityRole(.button)
-        setAccessibilityLabel(title)
+        updateAccessibility()
         icon = Self.symbolImage(named: symbolName)
         iconView.image = icon
         updateColors()
@@ -306,6 +314,13 @@ final class PanelRowButton: NSControl {
         needsDisplay = true
     }
 
+    private func updateAccessibility() {
+        setAccessibilityRole(isInteractive ? .button : .staticText)
+        setAccessibilityLabel(title)
+        // VoiceOver reads a static text's value.
+        setAccessibilityValue(isInteractive ? nil : title)
+    }
+
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
         if let trackingArea {
@@ -336,14 +351,30 @@ final class PanelRowButton: NSControl {
 
     override func mouseDragged(with event: NSEvent) {
         guard isClickable else { return }
-        isHovered = bounds.contains(convert(event.locationInWindow, from: nil))
+        let isInside = bounds.contains(convert(event.locationInWindow, from: nil))
+        isHovered = isInside
+        isPressed = isInside
     }
 
     override func mouseUp(with event: NSEvent) {
-        guard isClickable else { return }
         isPressed = false
-        if bounds.contains(convert(event.locationInWindow, from: nil)) {
+        guard isClickable, bounds.contains(convert(event.locationInWindow, from: nil)) else { return }
+        sendAction(action, to: target)
+    }
+
+    // The keyboard reaches the row where macOS's keyboard navigation is on, as it does a button.
+    override var acceptsFirstResponder: Bool { isClickable && NSApp.isFullKeyboardAccessEnabled }
+    override var focusRingMaskBounds: NSRect { bounds }
+
+    override func drawFocusRingMask() {
+        highlightPath.fill()
+    }
+
+    override func keyDown(with event: NSEvent) {
+        if isClickable, [" ", "\r"].contains(event.charactersIgnoringModifiers) {
             sendAction(action, to: target)
+        } else {
+            super.keyDown(with: event)
         }
     }
 
@@ -356,6 +387,10 @@ final class PanelRowButton: NSControl {
     override func draw(_ dirtyRect: NSRect) {
         guard isClickable, isHovered || isPressed else { return }
         NSColor.labelColor.withAlphaComponent(isPressed ? 0.14 : 0.08).setFill()
-        NSBezierPath(roundedRect: bounds.insetBy(dx: 6, dy: 2), xRadius: 6, yRadius: 6).fill()
+        highlightPath.fill()
+    }
+
+    private var highlightPath: NSBezierPath {
+        NSBezierPath(roundedRect: bounds.insetBy(dx: 6, dy: 2), xRadius: 6, yRadius: 6)
     }
 }

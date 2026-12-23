@@ -41,7 +41,7 @@ jobs:
           plutil -lint .build/Idleless.app/Contents/Info.plist
           codesign --verify --strict --verbose=2 .build/Idleless.app
       - name: Test
-        run: make test
+        run: make -j3 test
 
   lint:
     name: Lint workflows and scripts

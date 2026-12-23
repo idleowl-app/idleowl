@@ -1,8 +1,6 @@
-import AppKit
-import CoreGraphics
-import Darwin
-import IOKit.graphics
+import Foundation
 
+/// Decides when the displays are dimmed, and when they get their brightness back.
 final class DisplayDimmingController {
     private enum DefaultsKey {
         static let enabled = "displayDimmingEnabled"
@@ -11,27 +9,45 @@ final class DisplayDimmingController {
     }
 
     static let availableDelayMinutes = [1, 2, 5, 10, 15, 30, 60]
+    private static let defaultDelayMinutes = 10
+    private static let brightnessRange = 0.01...1.0
+    private static let previewDelay: TimeInterval = 1.5
 
     private let defaults: UserDefaults
-    private let brightnessController = DisplayBrightnessController()
-    private let displayActivityMonitor = DisplayActivityMonitor()
+    private let dimmer: DisplayDimmer
+    private let currentActivity: () -> DisplayActivity?
+    private let uptime: () -> TimeInterval
+
     private var isNoSleepActive = false
     private var isPreviewing = false
-    private var currentDisplayActivity: DisplayActivity?
+    private var displayActivity: DisplayActivity?
     private var displayActivityEndedAt: TimeInterval?
-    private var hasLoggedDimFailure = false
+    private var hasReportedDimFailure = false
     private var previewTimer: Timer?
     private var previewFailure: (() -> Void)?
-    var dimmedStateChanged: ((Bool) -> Void)?
 
-    init(defaults: UserDefaults = .standard) {
+    var dimmedStateChanged: ((Bool) -> Void)?
+    /// Called when `isAwaitingInput` changes.
+    var awaitingInputChanged: ((Bool) -> Void)?
+
+    init(
+        defaults: UserDefaults,
+        displays: any DisplayBrightness,
+        currentActivity: @escaping () -> DisplayActivity?,
+        uptime: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+    ) {
         self.defaults = defaults
+        dimmer = DisplayDimmer(displays: displays)
+        self.currentActivity = currentActivity
+        self.uptime = uptime
         defaults.register(defaults: [
             DefaultsKey.enabled: false,
-            DefaultsKey.delayMinutes: 10,
+            DefaultsKey.delayMinutes: Self.defaultDelayMinutes,
             DefaultsKey.brightness: 0.30
         ])
     }
+
+    // MARK: - Settings
 
     var isEnabled: Bool {
         get { defaults.bool(forKey: DefaultsKey.enabled) }
@@ -43,292 +59,192 @@ final class DisplayDimmingController {
     }
 
     var delayMinutes: Int {
-        get { defaults.integer(forKey: DefaultsKey.delayMinutes) }
+        get {
+            let minutes = defaults.integer(forKey: DefaultsKey.delayMinutes)
+            return Self.availableDelayMinutes.contains(minutes) ? minutes : Self.defaultDelayMinutes
+        }
         set {
             defaults.set(newValue, forKey: DefaultsKey.delayMinutes)
             AppLog.log(.settings, "Dimming delay set to \(newValue) min")
         }
     }
 
-    var settingsSummary: String {
-        "dimming \(isEnabled ? "enabled" : "disabled"), "
-            + "delay \(delayMinutes) min, "
-            + "dim brightness \(Int((dimBrightness * 100).rounded()))%"
-    }
-
+    /// Never 0, which would turn the displays black.
     var dimBrightness: Double {
-        get { defaults.double(forKey: DefaultsKey.brightness) }
+        get { Self.clamped(defaults.double(forKey: DefaultsKey.brightness)) }
         set {
-            let brightness = min(max(newValue, 0.01), 1)
+            let brightness = Self.clamped(newValue)
             defaults.set(brightness, forKey: DefaultsKey.brightness)
-            brightnessController.updateDimmedBrightness(Float(brightness))
+            dimmer.update(to: Float(brightness))
         }
     }
 
-    var isDimmed: Bool {
-        brightnessController.isDimmed
+    var settingsSummary: String {
+        "dimming \(isEnabled ? "enabled" : "disabled"), "
+            + "delay \(delayMinutes) min, "
+            + "dim brightness \(dimBrightness.percentText)"
+    }
+
+    private static func clamped(_ brightness: Double) -> Double {
+        min(max(brightness, brightnessRange.lowerBound), brightnessRange.upperBound)
+    }
+
+    // MARK: - Dimming
+
+    var isDimmed: Bool { dimmer.isDimmed }
+
+    /// Whether the user's next input matters: it restores the brightness, or puts off a preview.
+    private(set) var isAwaitingInput = false {
+        didSet {
+            if isAwaitingInput != oldValue { awaitingInputChanged?(isAwaitingInput) }
+        }
     }
 
     func setNoSleepActive(_ active: Bool) {
         isNoSleepActive = active
-        if !active { restore(reason: "Idleless turned off") }
+        if !active {
+            forgetDisplayActivity()
+            restore(reason: "Idleless turned off")
+        }
     }
 
+    /// Dims once there has been no input, nor anything keeping the displays on, for the chosen delay.
     func evaluate(idleSeconds: TimeInterval) {
         guard !isPreviewing, previewTimer == nil else { return }
         guard isNoSleepActive, isEnabled else {
+            forgetDisplayActivity()
             restore(reason: "dimming not active")
             return
         }
 
-        let now = ProcessInfo.processInfo.systemUptime
-        let displayActivity = displayActivityMonitor.currentDisplayActivity()
-        if displayActivity != currentDisplayActivity {
-            switch (currentDisplayActivity, displayActivity) {
-            case (nil, let began?):
-                AppLog.log(.displayActivity, "Display activity began: \(began); dimming suspended")
-            case (.some, let changed?):
-                AppLog.log(.displayActivity, "Display activity changed: \(changed)")
-            case (.some, nil):
-                AppLog.log(.displayActivity, "Display activity ended; full dimming delay restarts")
-                displayActivityEndedAt = now
-            case (nil, nil):
-                break
-            }
-            currentDisplayActivity = displayActivity
-        }
-
-        if displayActivity != nil {
-            displayActivityEndedAt = nil
+        updateDisplayActivity()
+        guard displayActivity == nil else {
             restore(reason: "display activity")
             return
         }
 
-        let idleSinceDisplayActivity = displayActivityEndedAt.map { max(0, now - $0) }
-        let effectiveIdleSeconds = min(idleSeconds, idleSinceDisplayActivity ?? idleSeconds)
+        let sinceDisplayActivity = displayActivityEndedAt.map { max(0, uptime() - $0) }
+        let effectiveIdleSeconds = min(idleSeconds, sinceDisplayActivity ?? idleSeconds)
         let delay = TimeInterval(delayMinutes) * DebugSupport.secondsPerMinute
         guard effectiveIdleSeconds >= delay, !isDimmed else { return }
 
-        AppLog.log(.dimming, "Dimming: idle \(Int(effectiveIdleSeconds)) s ≥ delay \(Int(delay)) s "
-            + "(input idle \(Int(idleSeconds)) s)")
+        // It's tried again at each evaluation, but logged only the first time.
+        if !hasReportedDimFailure {
+            AppLog.log(.dimming, "Dimming: idle \(Int(effectiveIdleSeconds)) s ≥ delay \(Int(delay)) s "
+                + "(input idle \(Int(idleSeconds)) s)")
+        }
         dim()
     }
 
     func userDidInteract() {
         if previewTimer != nil {
-            schedulePreviewTimer()
-            return
+            schedulePreview()
+        } else {
+            restore(reason: "user input")
         }
-        restore(reason: "user input")
     }
 
-    func preview(after delay: TimeInterval = 1.5, onFailure: @escaping () -> Void) {
-        AppLog.log(.dimming, "Preview requested; dimming in \(delay) s without input")
+    func preview(onFailure: @escaping () -> Void) {
+        AppLog.log(.dimming, "Preview requested; dimming in \(Self.previewDelay) s without input")
         previewFailure = onFailure
-        schedulePreviewTimer(after: delay)
+        schedulePreview()
+        isAwaitingInput = true
+    }
+
+    /// A display was connected, disconnected or changed.
+    func displaysChanged() {
+        if isDimmed {
+            dimmer.dim(to: Float(dimBrightness))
+        } else {
+            let count = dimmer.retryRestoring()
+            if count > 0 {
+                AppLog.log(.dimming, "Restored brightness on \(count) display(s) (reconnected)")
+            }
+        }
     }
 
     func restore(reason: String) {
-        if previewTimer != nil {
+        if let previewTimer {
             AppLog.log(.dimming, "Preview cancelled (\(reason))")
+            previewTimer.invalidate()
         }
-        previewTimer?.invalidate()
         previewTimer = nil
         previewFailure = nil
         isPreviewing = false
-        hasLoggedDimFailure = false
-        let wasDimmed = isDimmed
-        let displayCount = brightnessController.rememberedBrightness.count
-        brightnessController.restore()
-        if wasDimmed {
-            AppLog.log(.dimming, "Restored brightness on \(displayCount) display(s) (\(reason))")
+        hasReportedDimFailure = false
+        if isDimmed {
+            let total = dimmer.remembered.count
+            let restored = dimmer.restore()
+            AppLog.log(.dimming, "Restored brightness on \(restored) display(s) (\(reason))")
+            if restored < total {
+                AppLog.log(.dimming, "Could not restore \(total - restored) display(s); "
+                    + "trying again when they're back")
+            }
             dimmedStateChanged?(false)
         }
+        isAwaitingInput = false
     }
 
-    @discardableResult
-    private func dim() -> Bool {
-        let wasDimmed = isDimmed
-        let didDim = brightnessController.dim(to: Float(dimBrightness))
-        if didDim && !wasDimmed {
-            let remembered = brightnessController.rememberedBrightness
-                .map { "display \($0.key): \(Int(($0.value * 100).rounded()))%" }
-                .sorted()
-                .joined(separator: ", ")
-            AppLog.log(.dimming, "Dimmed \(brightnessController.rememberedBrightness.count) display(s) "
-                + "to \(Int((dimBrightness * 100).rounded()))% (remembered: \(remembered))")
-        } else if !didDim, !hasLoggedDimFailure {
-            hasLoggedDimFailure = true
-            AppLog.log(.dimming, "Could not dim: no display accepted a brightness change")
-        }
-        if didDim && !wasDimmed {
-            dimmedStateChanged?(true)
-        }
-        return didDim
-    }
-
-    private func schedulePreviewTimer(after delay: TimeInterval = 1.5) {
-        previewTimer?.invalidate()
-
-        let timer = Timer(timeInterval: delay, repeats: false) { [weak self] _ in
-            guard let self else { return }
-            self.previewTimer = nil
-
-            let didDim = self.dim()
-            self.isPreviewing = didDim
-            if !didDim {
-                AppLog.log(.dimming, "Preview failed: no controllable display")
-                let failure = self.previewFailure
-                self.previewFailure = nil
-                failure?()
+    private func dim() {
+        guard dimmer.dim(to: Float(dimBrightness)) else {
+            if !hasReportedDimFailure {
+                hasReportedDimFailure = true
+                AppLog.log(.dimming, "Could not dim: no display accepted a brightness change")
             }
+            return
         }
-        RunLoop.main.add(timer, forMode: .common)
-        previewTimer = timer
+        let remembered = dimmer.remembered
+            .map { "display \($0.key): \(Double($0.value).percentText)" }
+            .sorted()
+            .joined(separator: ", ")
+        AppLog.log(.dimming, "Dimmed \(dimmer.remembered.count) display(s) "
+            + "to \(dimBrightness.percentText) (remembered: \(remembered))")
+        isAwaitingInput = true
+        dimmedStateChanged?(true)
     }
-}
 
-private final class DisplayBrightnessController {
-    private typealias GetBrightness = @convention(c) (
-        CGDirectDisplayID,
-        UnsafeMutablePointer<Float>
-    ) -> Int32
-    private typealias SetBrightness = @convention(c) (CGDirectDisplayID, Float) -> Int32
-    private typealias DisplayIOServicePort = @convention(c) (CGDirectDisplayID) -> io_service_t
-
-    private let displayServicesHandle: UnsafeMutableRawPointer?
-    private let coreGraphicsHandle: UnsafeMutableRawPointer?
-    private let getDisplayServicesBrightness: GetBrightness?
-    private let setDisplayServicesBrightness: SetBrightness?
-    private let displayIOServicePort: DisplayIOServicePort?
-    private var originalBrightness: [CGDirectDisplayID: Float] = [:]
-    /// Each display's brightness in an end-to-end test, or nil to control the real ones.
-    private var simulatedBrightness: [CGDirectDisplayID: Float]? =
-        DebugSupport.simulatesBrightness ? [:] : nil
-
-    init() {
-        let path = "/System/Library/PrivateFrameworks/DisplayServices.framework/DisplayServices"
-        displayServicesHandle = dlopen(path, RTLD_LAZY)
-        coreGraphicsHandle = dlopen(
-            "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics",
-            RTLD_LAZY
-        )
-
-        if let displayServicesHandle,
-           let symbol = dlsym(displayServicesHandle, "DisplayServicesGetBrightness") {
-            getDisplayServicesBrightness = unsafeBitCast(symbol, to: GetBrightness.self)
-        } else {
-            getDisplayServicesBrightness = nil
-        }
-
-        if let displayServicesHandle,
-           let symbol = dlsym(displayServicesHandle, "DisplayServicesSetBrightness") {
-            setDisplayServicesBrightness = unsafeBitCast(symbol, to: SetBrightness.self)
-        } else {
-            setDisplayServicesBrightness = nil
-        }
-
-        if let coreGraphicsHandle,
-           let symbol = dlsym(coreGraphicsHandle, "CGDisplayIOServicePort") {
-            displayIOServicePort = unsafeBitCast(symbol, to: DisplayIOServicePort.self)
-        } else {
-            displayIOServicePort = nil
+    private func schedulePreview() {
+        previewTimer?.invalidate()
+        previewTimer = .onMain(after: Self.previewDelay) { [weak self] in
+            self?.showPreview()
         }
     }
 
-    deinit {
-        restore()
-        if let displayServicesHandle { dlclose(displayServicesHandle) }
-        if let coreGraphicsHandle { dlclose(coreGraphicsHandle) }
-    }
+    func showPreview() {
+        previewTimer?.invalidate()
+        previewTimer = nil
+        let failure = previewFailure
+        previewFailure = nil
 
-    var isDimmed: Bool {
-        !originalBrightness.isEmpty
-    }
-
-    var rememberedBrightness: [CGDirectDisplayID: Float] {
-        originalBrightness
-    }
-
-    @discardableResult
-    func dim(to targetBrightness: Float) -> Bool {
-        guard !isDimmed else { return true }
-
-        for displayID in activeDisplayIDs() {
-            guard let brightness = brightness(for: displayID),
-                  setBrightness(targetBrightness, for: displayID) else { continue }
-            originalBrightness[displayID] = brightness
-        }
-        return isDimmed
-    }
-
-    func updateDimmedBrightness(_ brightness: Float) {
-        guard isDimmed else { return }
-        for displayID in originalBrightness.keys {
-            _ = setBrightness(brightness, for: displayID)
+        dim()
+        isPreviewing = isDimmed
+        isAwaitingInput = isDimmed
+        if !isDimmed {
+            AppLog.log(.dimming, "Preview failed: no controllable display")
+            failure?()
         }
     }
 
-    func restore() {
-        guard isDimmed else { return }
-        let capturedBrightness = originalBrightness
-        originalBrightness.removeAll()
-        for (displayID, brightness) in capturedBrightness {
-            _ = setBrightness(brightness, for: displayID)
+    // MARK: - Display activity
+
+    private func updateDisplayActivity() {
+        let latest = currentActivity()
+        guard latest != displayActivity else { return }
+        switch (displayActivity, latest) {
+        case (nil, let began?):
+            AppLog.log(.displayActivity, "Display activity began: \(began); dimming suspended")
+        case (_?, let changed?):
+            AppLog.log(.displayActivity, "Display activity changed: \(changed)")
+        case (_, nil):
+            AppLog.log(.displayActivity, "Display activity ended; full dimming delay restarts")
+            displayActivityEndedAt = uptime()
         }
+        displayActivity = latest
     }
 
-    private func activeDisplayIDs() -> [CGDirectDisplayID] {
-        var count: UInt32 = 0
-        guard CGGetActiveDisplayList(0, nil, &count) == .success, count > 0 else { return [] }
-
-        var displays = Array(repeating: CGDirectDisplayID(), count: Int(count))
-        guard CGGetActiveDisplayList(count, &displays, &count) == .success else { return [] }
-        return Array(displays.prefix(Int(count)))
-    }
-
-    private func brightness(for displayID: CGDirectDisplayID) -> Float? {
-        if let simulatedBrightness { return simulatedBrightness[displayID] ?? 0.8 }
-
-        var value: Float = 0
-        if let getDisplayServicesBrightness,
-           getDisplayServicesBrightness(displayID, &value) == 0 {
-            return value
-        }
-
-        guard let displayIOServicePort else { return nil }
-        let service = displayIOServicePort(displayID)
-        guard service != 0,
-              IODisplayGetFloatParameter(
-                service,
-                0,
-                kIODisplayBrightnessKey as CFString,
-                &value
-              ) == kIOReturnSuccess else { return nil }
-        return value
-    }
-
-    @discardableResult
-    private func setBrightness(_ brightness: Float, for displayID: CGDirectDisplayID) -> Bool {
-        if simulatedBrightness != nil {
-            simulatedBrightness?[displayID] = brightness
-            DebugSupport.log("simulated brightness \(Int((brightness * 100).rounded()))%")
-            return true
-        }
-
-        if let setDisplayServicesBrightness,
-           setDisplayServicesBrightness(displayID, brightness) == 0 {
-            return true
-        }
-
-        guard let displayIOServicePort else { return false }
-        let service = displayIOServicePort(displayID)
-        guard service != 0 else { return false }
-        return IODisplaySetFloatParameter(
-            service,
-            0,
-            kIODisplayBrightnessKey as CFString,
-            brightness
-        ) == kIOReturnSuccess
+    /// Nothing looks for display activity while dimming is off, so what was last seen goes stale.
+    private func forgetDisplayActivity() {
+        displayActivity = nil
+        displayActivityEndedAt = nil
     }
 }

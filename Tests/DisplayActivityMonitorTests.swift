@@ -66,6 +66,12 @@ private enum DisplayActivityMonitorTests {
             300: [assertion(type: displayType, level: nil)]
         ], excludingPID: ownPID) != nil)
 
+        // Of several, it's always the same one, or each look would log a change.
+        let several = Dictionary(uniqueKeysWithValues: (300..<340).map {
+            ($0, [assertion(type: displayType, level: kIOPMAssertionLevelOn)])
+        })
+        precondition(first(several, excludingPID: 300)?.pid == 301)
+
         print("DisplayActivityMonitorTests passed")
     }
 

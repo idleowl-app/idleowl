@@ -1,214 +1,213 @@
 import AppKit
-import CoreGraphics
 
+/// What `ActivityController` needs of macOS. The unit tests put their own in its place.
+struct ActivitySystem {
+    var uptime: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+    var idleSeconds: () -> TimeInterval = {
+        CGEventSource.secondsSinceLastEventType(
+            .combinedSessionState,
+            eventType: CGEventType(rawValue: UInt32.max)! // kCGAnyInputEventType
+        )
+    }
+    var isTrusted: () -> Bool = { AXIsProcessTrusted() }
+    /// Posts a mouse move to where the pointer already is, and returns that point, or nil if it couldn't.
+    var postStationaryMouseMove: () -> CGPoint? = { ActivityController.postStationaryMouseMove() }
+}
+
+/// Watches for the user's input, and posts the keep-awake event when there has been none for a while.
+///
+/// It observes input only while it has a use for it: when Idleless is on, or while a preview waits for
+/// input. Otherwise Idleless sees no keys and isn't woken by each move of the mouse.
 final class ActivityController {
     // Apps commonly mark an untouched desktop idle after about five minutes.
     // Posting at four minutes leaves time for a delayed timer tick.
-    private let eventInterval: TimeInterval = 4 * DebugSupport.secondsPerMinute
-    private let pollInterval: TimeInterval = 5
+    static let eventInterval: TimeInterval = 4 * DebugSupport.secondsPerMinute
+    private static let pollInterval: TimeInterval = 5
     // Input arrives continuously while the user is active; only log input that
     // ends a noticeable idle period so the log stays readable.
-    private let loggedIdleThreshold: TimeInterval = 10
-    private let anyInputEvent = CGEventType(rawValue: UInt32.max)!
-    private let syntheticEventMarker: Int64 = 0x5A5A
-    private let monitoredEvents: NSEvent.EventTypeMask = [
-        .leftMouseDown,
-        .leftMouseUp,
-        .rightMouseDown,
-        .rightMouseUp,
-        .otherMouseDown,
-        .otherMouseUp,
-        .mouseMoved,
-        .leftMouseDragged,
-        .rightMouseDragged,
-        .otherMouseDragged,
-        .scrollWheel,
-        .keyDown,
-        .flagsChanged,
-        .tabletPoint,
-        .tabletProximity
+    private static let loggedIdleThreshold: TimeInterval = 10
+    /// How much later than the last known event the system's idle clock must point to for a new one.
+    private static let idleClockSlack: TimeInterval = 0.25
+    private static let syntheticEventMarker: Int64 = 0x5A5A
+    /// `NX_SUBTYPE_AUX_CONTROL_BUTTONS`: the volume, brightness and media keys.
+    private static let mediaKeySubtype: Int16 = 8
+    private static let monitoredEvents: NSEvent.EventTypeMask = [
+        .leftMouseDown, .leftMouseUp, .leftMouseDragged,
+        .rightMouseDown, .rightMouseUp, .rightMouseDragged,
+        .otherMouseDown, .otherMouseUp, .otherMouseDragged,
+        .mouseMoved, .scrollWheel,
+        .gesture, .magnify, .smartMagnify, .rotate, .swipe,
+        .keyDown, .flagsChanged, .systemDefined,
+        .tabletPoint, .tabletProximity
     ]
 
-    private var timer: Timer?
-    private var inactiveObservationTimer: Timer?
-    private var globalEventMonitor: Any?
-    private var localEventMonitor: Any?
-    private var lastUserActivity = ProcessInfo.processInfo.systemUptime
-    private var lastSyntheticActivity = ProcessInfo.processInfo.systemUptime
-    private(set) var accessibilityAvailable = false
-    var accessibilityChanged: ((Bool) -> Void)?
+    private let system: ActivitySystem
+    private var pollTimer: Timer?
+    private var fallbackTimer: Timer?
+    private var eventMonitors: [Any] = []
+    private var lastUserActivity: TimeInterval
+    /// When the system's idle clock was last reset, by the user or by the keep-awake event.
+    private var lastActivity: TimeInterval
+    private var hasReportedPostFailure = false
+    private var accessibilityAvailable = false
+
+    var accessibilityChanged: (() -> Void)?
     var idleTimeChanged: ((TimeInterval) -> Void)?
     var userDidInteract: (() -> Void)?
 
-    func start() {
-        guard timer == nil else { return }
-        let now = ProcessInfo.processInfo.systemUptime
-        let systemIdle = CGEventSource.secondsSinceLastEventType(
-            .combinedSessionState,
-            eventType: anyInputEvent
-        )
-        lastUserActivity = now - systemIdle
-        lastSyntheticActivity = lastUserActivity
-        AppLog.log(.input, "Keep-awake polling started (system idle \(Int(systemIdle)) s; "
-            + "stationary mouse event every \(Int(eventInterval)) s of inactivity)")
-        checkActivity()
-
-        let timer = Timer(timeInterval: pollInterval, repeats: true) { [weak self] _ in
-            self?.checkActivity()
+    /// Whether something, such as dimmed displays, waits for the user's next input.
+    var isAwaitingInput = false {
+        didSet {
+            guard isAwaitingInput != oldValue else { return }
+            updateObservation()
         }
-        RunLoop.main.add(timer, forMode: .common)
-        self.timer = timer
+    }
+
+    init(system: ActivitySystem = ActivitySystem()) {
+        self.system = system
+        lastUserActivity = system.uptime()
+        lastActivity = lastUserActivity
+    }
+
+    var isRunning: Bool { pollTimer != nil }
+
+    var isObservingInput: Bool { !eventMonitors.isEmpty }
+
+    func start() {
+        guard !isRunning else { return }
+        let systemIdle = system.idleSeconds()
+        lastUserActivity = system.uptime() - systemIdle
+        lastActivity = lastUserActivity
+        AppLog.log(.input, "Keep-awake polling started (system idle \(Int(systemIdle)) s; "
+            + "stationary mouse event every \(Int(Self.eventInterval)) s of inactivity)")
+        pollTimer = .onMain(after: Self.pollInterval, repeats: true, tolerance: 0.5) { [weak self] in
+            self?.poll()
+        }
+        updateObservation()
+        poll()
     }
 
     func stop() {
-        guard timer != nil else { return }
-        timer?.invalidate()
-        timer = nil
+        guard isRunning else { return }
+        pollTimer?.invalidate()
+        pollTimer = nil
+        updateObservation()
         AppLog.log(.input, "Keep-awake polling stopped")
     }
 
-    func startObservingUserActivity() {
-        guard inactiveObservationTimer == nil else { return }
-        installEventMonitors()
-
-        let timer = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
-            self?.checkActivityWhileInactive()
-        }
-        RunLoop.main.add(timer, forMode: .common)
-        inactiveObservationTimer = timer
-    }
-
-    func stopObservingUserActivity() {
-        inactiveObservationTimer?.invalidate()
-        inactiveObservationTimer = nil
-        removeEventMonitors()
-    }
-
+    /// For input the app takes itself, such as a click on its icon.
     func noteUserActivity() {
-        recordUserActivity(at: ProcessInfo.processInfo.systemUptime)
+        recordUserActivity(at: system.uptime())
     }
 
-    private func checkActivity() {
-        let trusted = AXIsProcessTrusted()
+    func poll() {
+        let trusted = system.isTrusted()
         if trusted != accessibilityAvailable {
             accessibilityAvailable = trusted
             AppLog.log(.accessibility, trusted
                 ? "Accessibility access granted; keep-awake events enabled"
                 : "Accessibility access missing; keep-awake events disabled")
-            accessibilityChanged?(trusted)
+            accessibilityChanged?()
         }
 
-        let now = ProcessInfo.processInfo.systemUptime
+        checkSystemIdleClock()
 
-        // Without Accessibility access there are no synthetic events, so the
-        // system idle clock remains a reliable fallback for dimming/wake state.
-        if !trusted {
-            let systemIdle = CGEventSource.secondsSinceLastEventType(
-                .combinedSessionState,
-                eventType: anyInputEvent
-            )
-            let observedActivity = now - systemIdle
-            if observedActivity > lastUserActivity + 0.5 {
-                recordUserActivity(at: observedActivity)
-            }
-        }
-
+        let now = system.uptime()
         let idleSeconds = max(0, now - lastUserActivity)
         idleTimeChanged?(idleSeconds)
 
-        guard trusted, now - lastSyntheticActivity >= eventInterval else { return }
-
-        postStationaryMouseMove(idleSeconds: idleSeconds)
-        lastSyntheticActivity = now
-    }
-
-    private func checkActivityWhileInactive() {
-        // The event monitor cannot see keyboard input before Accessibility is
-        // granted. While Idleless is off there are no synthetic events, so polling
-        // fills that gap for Preview Dimming without creating false wakes.
-        guard timer == nil, !AXIsProcessTrusted() else { return }
-
-        let now = ProcessInfo.processInfo.systemUptime
-        let systemIdle = CGEventSource.secondsSinceLastEventType(
-            .combinedSessionState,
-            eventType: anyInputEvent
-        )
-        let observedActivity = now - systemIdle
-        if observedActivity > lastUserActivity + 0.1 {
-            recordUserActivity(at: observedActivity)
-        }
-    }
-
-    private func postStationaryMouseMove(idleSeconds: TimeInterval) {
-        guard let location = CGEvent(source: nil)?.location else {
-            AppLog.log(.input, "Skipped keep-awake mouse event: pointer location unavailable")
+        guard trusted, now - lastActivity >= Self.eventInterval else { return }
+        guard let location = system.postStationaryMouseMove() else {
+            // The next poll tries again.
+            if !hasReportedPostFailure {
+                hasReportedPostFailure = true
+                AppLog.log(.input, "Could not post the keep-awake mouse event")
+            }
             return
         }
-        let source = CGEventSource(stateID: .hidSystemState)
-        let event = CGEvent(
-            mouseEventSource: source,
-            mouseType: .mouseMoved,
-            mouseCursorPosition: location,
-            mouseButton: .left
-        )
-        event?.setIntegerValueField(.eventSourceUserData, value: syntheticEventMarker)
-        event?.post(tap: .cghidEventTap)
+        hasReportedPostFailure = false
+        lastActivity = system.uptime()
         AppLog.log(.input, "Posted stationary keep-awake mouse event at "
             + "(\(Int(location.x)), \(Int(location.y))) after \(Int(idleSeconds)) s of genuine inactivity")
     }
 
-    private func installEventMonitors() {
-        guard globalEventMonitor == nil, localEventMonitor == nil else { return }
-
-        globalEventMonitor = NSEvent.addGlobalMonitorForEvents(matching: monitoredEvents) {
-            [weak self] event in
-            self?.handle(event)
-        }
-        localEventMonitor = NSEvent.addLocalMonitorForEvents(matching: monitoredEvents) {
-            [weak self] event in
-            self?.handle(event)
-            return event
+    /// Without Accessibility access the event monitors don't see the keyboard. The system's idle clock
+    /// does, and no keep-awake events are posted then to mislead it.
+    func checkSystemIdleClock() {
+        guard !system.isTrusted() else { return }
+        let observedActivity = system.uptime() - system.idleSeconds()
+        if observedActivity > lastActivity + Self.idleClockSlack {
+            recordUserActivity(at: observedActivity)
         }
     }
 
-    private func removeEventMonitors() {
-        if let globalEventMonitor {
-            NSEvent.removeMonitor(globalEventMonitor)
-            self.globalEventMonitor = nil
+    static func isUserInput(_ event: NSEvent) -> Bool {
+        if event.type == .systemDefined {
+            return event.subtype.rawValue == mediaKeySubtype
         }
-        if let localEventMonitor {
-            NSEvent.removeMonitor(localEventMonitor)
-            self.localEventMonitor = nil
-        }
+        return event.cgEvent?.getIntegerValueField(.eventSourceUserData) != syntheticEventMarker
     }
 
-    private func handle(_ event: NSEvent) {
-        if event.cgEvent?.getIntegerValueField(.eventSourceUserData) == syntheticEventMarker {
-            return
-        }
+    static func postStationaryMouseMove() -> CGPoint? {
+        guard let event = makeStationaryMouseMove() else { return nil }
+        event.post(tap: .cghidEventTap)
+        return event.location
+    }
 
-        if Thread.isMainThread {
-            recordUserActivity(at: ProcessInfo.processInfo.systemUptime)
+    static func makeStationaryMouseMove() -> CGEvent? {
+        guard let location = CGEvent(source: nil)?.location,
+              let event = CGEvent(
+                mouseEventSource: CGEventSource(stateID: .hidSystemState),
+                mouseType: .mouseMoved,
+                mouseCursorPosition: location,
+                mouseButton: .left
+              ) else { return nil }
+        event.setIntegerValueField(.eventSourceUserData, value: syntheticEventMarker)
+        return event
+    }
+
+    private func updateObservation() {
+        if isRunning || isAwaitingInput {
+            installEventMonitors()
         } else {
-            DispatchQueue.main.async { [weak self] in
-                self?.recordUserActivity(at: ProcessInfo.processInfo.systemUptime)
+            eventMonitors.forEach(NSEvent.removeMonitor)
+            eventMonitors = []
+        }
+
+        fallbackTimer?.invalidate()
+        fallbackTimer = nil
+        if isAwaitingInput, !system.isTrusted() {
+            fallbackTimer = .onMain(after: 0.25, repeats: true, tolerance: 0.05) { [weak self] in
+                self?.checkSystemIdleClock()
             }
         }
     }
 
+    private func installEventMonitors() {
+        guard eventMonitors.isEmpty else { return }
+        let global = NSEvent.addGlobalMonitorForEvents(matching: Self.monitoredEvents) { [weak self] event in
+            self?.handle(event)
+        }
+        let local = NSEvent.addLocalMonitorForEvents(matching: Self.monitoredEvents) { [weak self] event in
+            self?.handle(event)
+            return event
+        }
+        eventMonitors = [global, local].compactMap { $0 }
+    }
+
+    private func handle(_ event: NSEvent) {
+        guard Self.isUserInput(event) else { return }
+        recordUserActivity(at: system.uptime())
+    }
+
     private func recordUserActivity(at uptime: TimeInterval) {
         let idleBefore = uptime - lastUserActivity
-        if idleBefore >= loggedIdleThreshold {
+        // While input isn't observed, the time since the last of it isn't known.
+        if isObservingInput, idleBefore >= Self.loggedIdleThreshold {
             AppLog.log(.input, "Genuine user input after \(Int(idleBefore)) s idle")
         }
         lastUserActivity = uptime
-        lastSyntheticActivity = uptime
-        idleTimeChanged?(0)
+        lastActivity = uptime
         userDidInteract?()
-    }
-
-    deinit {
-        stop()
-        stopObservingUserActivity()
     }
 }

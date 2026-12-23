@@ -329,6 +329,18 @@ scenario_quit() {
   check "restored" log_since "Restored brightness on 1 display(s) (Idleless turned off)"
   check "no assertion" no_assertion
   check "its last word" file_log_has "Idleless terminated"
+
+  step "and so does kill"
+  launch
+  click_icon
+  check "on" wait_for 3 holds_assertion
+  open_panel
+  click_control "Preview Dimming"
+  log_mark
+  check "dimmed" wait_for 5 log_since "Dimmed 1 display(s)"
+  kill "$app_pid"
+  check "quit" wait_for 5 app_exited
+  check "restored" log_since "Restored brightness on 1 display(s) (Idleless turned off)"
 }
 
 KEY_SHIFT=56
