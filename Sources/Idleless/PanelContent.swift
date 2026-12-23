@@ -153,9 +153,9 @@ final class PanelContent: NSObject {
     // MARK: - Rows
 
     private func makeHeader() -> NSView {
-        let header = NSView(frame: NSRect(x: 0, y: 0, width: PanelLayout.width, height: 48))
-        let title = Self.makeLabel("Idleless", font: .systemFont(ofSize: 18, weight: .semibold))
-        title.frame = NSRect(x: PanelLayout.horizontalInset, y: 13, width: 190, height: 24)
+        let header = NSView(frame: NSRect(x: 0, y: 0, width: PanelLayout.width, height: 40))
+        let title = Self.makeLabel("Idleless", font: PanelFont.title)
+        title.frame = NSRect(x: PanelLayout.horizontalInset, y: 12, width: 190, height: PanelLayout.lineHeight)
         header.addSubview(title)
         place(enabledSwitch, in: header, label: "Enable Idleless", action: #selector(changeIdleless))
         return header
@@ -167,12 +167,17 @@ final class PanelContent: NSObject {
         place(control, in: row, label: title, action: action)
 
         let textWidth = control.frame.minX - PanelLayout.horizontalInset - 12
-        let label = Self.makeLabel(title, font: .systemFont(ofSize: 14))
-        label.frame = NSRect(x: PanelLayout.horizontalInset, y: note == nil ? 10 : 23, width: textWidth, height: 18)
+        let label = Self.makeLabel(title, font: PanelFont.item)
+        label.frame = NSRect(
+            x: PanelLayout.horizontalInset,
+            y: note == nil ? 11 : 24,
+            width: textWidth,
+            height: PanelLayout.lineHeight
+        )
         row.addSubview(label)
 
         if let note {
-            let noteLabel = Self.makeLabel(note, font: .systemFont(ofSize: 11), color: .secondaryLabelColor)
+            let noteLabel = Self.makeLabel(note, font: PanelFont.note, color: .secondaryLabelColor)
             noteLabel.frame = NSRect(x: PanelLayout.horizontalInset, y: 7, width: textWidth, height: 14)
             row.addSubview(noteLabel)
         }
@@ -197,13 +202,13 @@ final class PanelContent: NSObject {
         let left = PanelLayout.horizontalInset
         let right = PanelLayout.width - PanelLayout.horizontalInset
 
-        let label = Self.makeLabel("Dim Brightness", font: .systemFont(ofSize: 14))
-        label.frame = NSRect(x: left, y: 34, width: right - left - 60, height: 18)
+        let label = Self.makeLabel("Dim Brightness", font: PanelFont.item)
+        label.frame = NSRect(x: left, y: 35, width: right - left - 60, height: PanelLayout.lineHeight)
 
-        brightnessValue.font = .monospacedDigitSystemFont(ofSize: 13, weight: .regular)
+        brightnessValue.font = .monospacedDigitSystemFont(ofSize: PanelFont.item.pointSize, weight: .regular)
         brightnessValue.textColor = .secondaryLabelColor
         brightnessValue.alignment = .right
-        brightnessValue.frame = NSRect(x: right - 60, y: 35, width: 60, height: 17)
+        brightnessValue.frame = NSRect(x: right - 60, y: 35, width: 60, height: PanelLayout.lineHeight)
 
         let iconSize: CGFloat = 18
         let lowIcon = Self.makeSymbolView("sun.min", pointSize: 12)

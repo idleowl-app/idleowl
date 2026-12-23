@@ -6,6 +6,16 @@ enum PanelLayout {
     static let contentInset: CGFloat = 40
     static let cornerRadius: CGFloat = 16
     static let verticalPadding: CGFloat = 6
+    /// The height of a line in `PanelFont.item` or `PanelFont.title`.
+    static let lineHeight: CGFloat = 16
+}
+
+/// The fonts of macOS's own menus and menu-bar panels, such as Wi-Fi's.
+enum PanelFont {
+    static let item = NSFont.menuFont(ofSize: 0)
+    static let title = NSFont.systemFont(ofSize: item.pointSize, weight: .semibold)
+    static let sectionHeader = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold)
+    static let note = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize)
 }
 
 /// A borderless, non-activating panel styled like a Control Center module window.
@@ -185,15 +195,15 @@ final class PanelContentBuilder {
     }
 
     func addSectionHeader(_ text: String) {
-        let container = NSView(frame: NSRect(x: 0, y: 0, width: PanelLayout.width, height: 29))
+        let container = NSView(frame: NSRect(x: 0, y: 0, width: PanelLayout.width, height: 25))
         let label = NSTextField(labelWithString: text)
-        label.font = .systemFont(ofSize: 13, weight: .semibold)
+        label.font = PanelFont.sectionHeader
         label.textColor = .secondaryLabelColor
         label.frame = NSRect(
             x: PanelLayout.horizontalInset,
             y: 4,
             width: PanelLayout.width - PanelLayout.horizontalInset * 2,
-            height: 18
+            height: 14
         )
         container.addSubview(label)
         rows.append(container)
@@ -266,13 +276,13 @@ final class PanelRowButton: NSControl {
         iconView.imageAlignment = .alignCenter
         addSubview(iconView)
 
-        titleLabel.font = .systemFont(ofSize: 14)
+        titleLabel.font = PanelFont.item
         titleLabel.lineBreakMode = .byTruncatingTail
         titleLabel.frame = NSRect(
             x: PanelLayout.contentInset,
-            y: (Self.height - 18) / 2,
+            y: (Self.height - PanelLayout.lineHeight) / 2,
             width: PanelLayout.width - PanelLayout.contentInset - PanelLayout.horizontalInset,
-            height: 18
+            height: PanelLayout.lineHeight
         )
         addSubview(titleLabel)
 
@@ -293,7 +303,7 @@ final class PanelRowButton: NSControl {
 
     private static func symbolImage(named symbolName: String?) -> NSImage? {
         guard let symbolName else { return nil }
-        let configuration = NSImage.SymbolConfiguration(pointSize: 14, weight: .medium)
+        let configuration = NSImage.SymbolConfiguration(pointSize: PanelFont.item.pointSize, weight: .medium)
         let image = NSImage(systemSymbolName: symbolName, accessibilityDescription: nil)?
             .withSymbolConfiguration(configuration)
         image?.isTemplate = true
