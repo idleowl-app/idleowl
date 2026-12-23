@@ -17,7 +17,7 @@ final class AppLog {
         case loginItem = "LoginItem"
     }
 
-    static let shared = AppLog()
+    static let shared = AppLog(fileURL: DebugSupport.logFileURL)
     static let maximumFileSize = 2 * 1024 * 1024
     static let retainedTailSize = 1 * 1024 * 1024
     static let subsystem = "local.zzz.menu-bar"
@@ -48,6 +48,7 @@ final class AppLog {
         let timestamp = formatter.string(from: Date())
         let line = "\(timestamp) [\(category.rawValue)] \(message)\n"
         osLogger.info("[\(category.rawValue, privacy: .public)] \(message, privacy: .public)")
+        DebugSupport.log("[\(category.rawValue)] \(message)")
         queue.async { [self] in
             append(line)
         }

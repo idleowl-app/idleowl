@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Runs script/e2e/run in the macos-dev VM and moves its output to target/e2e-vm/<timestamp>/
+# (see "End-to-end tests" in README.md).
+#
+#   script/vm/e2e [--no-build] [--record] [--load N] [scenario...]
+#
+# The macos-vm-e2e skill's kit does it (script/e2e/kit/vm-e2e, which says more).
+exec "$(dirname "$0")/../e2e/kit/vm-e2e" "$@"

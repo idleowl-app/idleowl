@@ -4,7 +4,7 @@ import CoreGraphics
 final class ActivityController {
     // Apps commonly mark an untouched desktop idle after about five minutes.
     // Posting at four minutes leaves time for a delayed timer tick.
-    private let eventInterval: TimeInterval = 4 * 60
+    private let eventInterval: TimeInterval = 4 * DebugSupport.secondsPerMinute
     private let pollInterval: TimeInterval = 5
     // Input arrives continuously while the user is active; only log input that
     // ends a noticeable idle period so the log stays readable.

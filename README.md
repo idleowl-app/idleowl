@@ -43,6 +43,21 @@ The log lives at `~/Library/Logs/ZZZ/ZZZ.log`. Follow it with `tail -f ~/Library
 
 Launch at Login uses macOS's native login-item service. If macOS requires manual approval, the menu shows that state and opens the Login Items settings page.
 
+## End-to-end tests
+
+`script/vm/e2e` builds the app and tests it in the `macos-dev` [Lima](https://lima-vm.io) virtual machine with real clicks and keys, so your own mouse and keyboard stay yours. It checks the app's log, its settings and macOS's power assertions, and moves the results, logs and screenshots to `target/e2e-vm/<timestamp>/`.
+
+```sh
+script/vm/start                 # starts the VM ahead of a run; it's busy for its first minutes
+script/vm/e2e                   # every scenario
+script/vm/e2e panel settings    # only these; the scenarios= line of script/e2e/run names them all
+script/vm/e2e --no-build idle   # with the app already built
+```
+
+Each scenario launches ZZZ on new settings and a log of its own. The display's brightness is simulated, because a virtual machine's display has none to control, and the idle scenarios shorten a minute to five seconds. The machinery in `script/e2e/kit/` is shared with other projects and copied from the `macos-vm-e2e` skill; don't edit it here.
+
+The suite doesn't cover real display brightness, more than one display, missing Accessibility access (the app has Terminal's in the VM), Launch at Login, sleep and wake, or how other apps react to the keep-awake events. Check those by hand.
+
 ## Manual verification
 
 1. Left-click the icon and confirm it changes from a moon to a filled eye.

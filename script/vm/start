@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Starts the macos-dev VM with its window hidden, and returns once its desktop is up (or at once,
+# if it's running already). Start it as soon as work begins on something that will need an e2e
+# run: a VM just started is busy for minutes.
+#
+#   script/vm/start
+#
+# The macos-vm-e2e skill's kit does it (script/e2e/kit/vm-start, which says more).
+exec "$(dirname "$0")/../e2e/kit/vm-start" "$@"

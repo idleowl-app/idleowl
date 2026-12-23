@@ -1,0 +1,335 @@
+#!/usr/bin/env bash
+# End-to-end test of ZZZ.app: real mouse and keyboard events, screenshots (and a screen recording,
+# with --record), and checks against the app's log, its settings and macOS's power assertions.
+#
+#   script/e2e/run [--no-build] [--record] [--load N] [scenario...]
+#   script/e2e/run --list
+#
+# The test is scenarios (`scenario_<name>` below; --list names them), each with settings and a log
+# of its own, the app launched on them: none starts from what another left. A scenario stops at its
+# first failed check (a screenshot, failed-<name>.png, and the end of its app log say where it
+# was), and the next one starts. Named, only those run.
+#
+# Normally run in the macos-dev VM by script/vm/e2e. Needs Accessibility + Screen Recording
+# permission for the terminal (ffmpeg too, for --record); the app, started by the terminal, has its
+# Accessibility access. Your own settings and log aren't touched. Don't use the mouse or keyboard
+# while it runs. Output goes to target/e2e/<timestamp>/, each scenario's settings and logs in a
+# folder of its own (01-launch/).
+#
+# The machinery (the driver, which posts each event once the one before has arrived in the app,
+# the checks, the summary) is the macos-vm-e2e skill's kit, vendored in script/e2e/kit/ (edit it in
+# the skill, never here); config.sh says what it needs of ZZZ.
+set -uo pipefail
+cd "$(dirname "$0")/../.."
+source script/e2e/config.sh
+source script/e2e/kit/e2e.sh
+
+# Every scenario, in the order they run.
+scenarios=(launch toggle panel settings idle activity badges no-brightness quit)
+db_name=settings.plist
+
+# The app, its settings and log in the scenario's folder: the kit runs it in the background, its
+# output to $log. Its displays' brightness is simulated (the VM's has none to control), but in
+# no-brightness.
+start_app() {
+  local options=(ZZZ_SIMULATED_BRIGHTNESS=1)
+  case $scenario in
+  no-brightness) options=(ZZZ_SIMULATED_BRIGHTNESS=0) ;;
+  # Dims after 5 s without input (1 "minute"), and posts the keep-awake event after 20 (4).
+  idle | activity)
+    options+=(ZZZ_SECONDS_PER_MINUTE=5)
+    defaults write "$dir/settings" displayDimmingEnabled -bool true
+    defaults write "$dir/settings" displayDimmingDelayMinutes -int 1
+    ;;
+  esac
+  exec env ZZZ_DEBUG=1 ZZZ_TICKS="$ticks" ZZZ_STATE="$dir" "${options[@]}" "$app" "$@"
+}
+
+# In place of the kit's, which waits for the app's window and clicks it: ZZZ has only its icon in
+# the menu bar. Points are the screen's, and so are pictures (WX, WY, WW, WH).
+launch() {
+  local started
+  started=$(now)
+  log_mark
+  start_app "$@" >>"$log" 2>&1 &
+  app_pid=$!
+  echo "$app_pid" >"$dir/app.pid"
+  drive app "$app_pid" "$log"
+  WX=0 WY=0
+  read -r WW WH _ <<<"$("$helper" screen)"
+  wait_for 40 icon_placed || fail "its icon appears in the menu bar"
+  window_in=$(perl -e "printf '%.1f', $(now) - $started")
+  launched_in=$window_in
+}
+
+# What fail leaves out of the end of the app log it shows: where things were drawn.
+log_noise=' at -?[0-9]+,-?[0-9]+$'
+
+after_scenario() {
+  local file
+  for file in "$dir"/*.pid; do
+    [[ "$file" == */app.pid ]] || kill "$(cat "$file")" 2>/dev/null
+  done
+}
+
+# MARK: Helpers
+
+# position_of <what>: where the app last said it was, "x y".
+position_of() {
+  grep -F -- "$log_prefix $1 at " "$log" | tail -1 | grep -oE -- '-?[0-9]+,-?[0-9]+$' | tr , ' '
+}
+# The icon is in the menu bar (macOS puts it there a moment after launch), and hasn't moved in 0.5 s.
+icon_placed() {
+  local x y before
+  before=$(position_of "status item")
+  read -r x y <<<"$before"
+  [[ -n "${y:-}" ]] && ((x > 0 && x < WW && y > 0 && y < 50)) || return 1
+  sleep 0.5
+  [[ "$(position_of "status item")" == "$before" ]]
+}
+# The icon is drawn by another of macOS's processes, which passes a click on it to the app without
+# the driver's tag. Nothing says it arrived, and posted again it would toggle ZZZ twice: it's posted
+# once, and what the app logs then says it came.
+click_icon() { icon_clicked click; }
+right_click_icon() { icon_clicked rightclick; }
+icon_clicked() {
+  local clicks
+  clicks=$(log_count "[App] Menu-bar icon ")
+  drive session "$1" $(position_of "status item")
+  wait_for 3 more_icon_clicks_than "$clicks" || fail "the app got the click on its icon"
+}
+more_icon_clicks_than() { (($(log_count "[App] Menu-bar icon ") > $1)); }
+click_control() { click $(position_of "control $1"); } # click_control <accessibility label>
+open_panel() {
+  log_mark
+  right_click_icon
+  check "the panel opened" wait_for 3 log_since "panel shown"
+}
+not_logged_since() { ! log_since "$1"; }
+# Whether the app holds its assertion against display sleep, as macOS has it.
+holds_assertion() {
+  pmset -g assertions | grep -F "pid $app_pid(" | grep -F "ZZZ mode is enabled" >/dev/null
+}
+no_assertion() { ! holds_assertion; }
+setting_is() { [[ "$(defaults read "$dir/settings" "$1" 2>/dev/null)" == "$2" ]]; } # <key> <value>
+file_log_has() { grep -qF -- "$1" "$dir/ZZZ.log"; }
+
+# MARK: Scenarios
+
+scenario_launch() {
+  step "ZZZ starts off, with its defaults"
+  check "launched" log_has "[App] ZZZ "
+  check "default settings" log_has "dimming disabled, delay 10 min, dim brightness 30%"
+  check "no assertion" no_assertion
+  check "the log file has it too" wait_for 3 file_log_has "[Settings] Startup settings"
+  shot launched
+}
+
+scenario_toggle() {
+  step "a click on the icon turns ZZZ on"
+  log_mark
+  click_icon
+  check "on" wait_for 3 log_since "[App] ZZZ turned on"
+  check "the display kept awake" wait_for 3 holds_assertion
+  shot on
+  step "and another turns it off"
+  log_mark
+  click_icon
+  check "off" wait_for 3 log_since "[App] ZZZ turned off"
+  check "the display let sleep" wait_for 3 no_assertion
+}
+
+scenario_panel() {
+  local x y w h
+  step "a right click on the icon opens the panel, and another closes it"
+  open_panel
+  sleep 0.3 # it fades in
+  shot panel
+  log_mark
+  right_click_icon
+  check "closed" wait_for 3 log_since "panel closed"
+  check "and not opened again" not_logged_since "panel shown"
+
+  step "a click on the icon closes it, and doesn't toggle ZZZ"
+  open_panel
+  log_mark
+  click_icon
+  check "closed" wait_for 3 log_since "panel closed"
+  sleep 0.5
+  check "still off" not_logged_since "turned on"
+
+  step "Escape closes it"
+  open_panel
+  log_mark
+  # To the panel, which isn't an ordinary window the driver knows to have the keyboard.
+  drive session key $KEY_ESCAPE
+  check "closed" wait_for 3 log_since "panel closed"
+
+  step "a click elsewhere closes it"
+  open_panel
+  log_mark
+  # In Terminal's window: a click on the wallpaper has macOS move every window out of the way.
+  read -r x y w h <<<"$("$helper" window "$(pgrep -x Terminal | head -1)")"
+  drive session click $((x + w / 2)) $((y + h / 2))
+  check "closed" wait_for 3 log_since "panel closed"
+
+  step "its switch turns ZZZ on and off"
+  open_panel
+  log_mark
+  click_control "Enable ZZZ"
+  check "on" wait_for 3 log_since "[App] ZZZ turned on"
+  check "the display kept awake" wait_for 3 holds_assertion
+  sleep 0.5 # the switch slides
+  shot panel-on
+  log_mark
+  click_control "Enable ZZZ"
+  check "off" wait_for 3 log_since "[App] ZZZ turned off"
+  check "the panel stayed open" not_logged_since "panel closed"
+}
+
+scenario_settings() {
+  local x y brightness
+  step "the panel changes the settings"
+  open_panel
+  click_control "Enable Display Dimming"
+  check "dimming enabled" wait_for 3 log_since "Display dimming enabled"
+  # The menu takes its own events: the app isn't asked whether they came.
+  drive session click $(position_of "control Dim After")
+  sleep 0.5
+  shot delay-menu
+  drive session key $KEY_UP
+  drive session key $KEY_UP
+  drive session key $KEY_RETURN
+  check "delay 2 minutes" wait_for 3 log_since "Dimming delay set to 2 min"
+  read -r x y <<<"$(position_of "control Dim Brightness")"
+  drag "$x" "$y" "$((x + 20))" "$y" "$((x + 80))" "$y"
+  check "brightness set" wait_for 3 log_since "Dim brightness set to"
+  brightness=$(grep -o 'Dim brightness set to [0-9]*' "$log" | tail -1 | grep -o '[0-9]*$')
+  check "higher than it was ($brightness%)" [ "$brightness" -gt 50 ]
+  sleep 0.3
+  shot changed
+
+  step "and they're kept"
+  click_control "Quit ZZZ"
+  check "quit" wait_for 5 app_exited
+  check "in its settings" setting_is displayDimmingDelayMinutes 2
+  launch
+  check "after a relaunch" wait_for 3 log_since "dimming enabled, delay 2 min, dim brightness $brightness%"
+  check "still off" no_assertion
+}
+
+scenario_idle() {
+  step "without input, the displays dim"
+  log_mark
+  click_icon
+  check "on" wait_for 3 log_since "[App] ZZZ turned on"
+  check "dimmed" wait_for 15 log_since "Dimmed 1 display(s) to 30%"
+  check "from their brightness" log_since "simulated brightness 30%"
+
+  step "the keep-awake event doesn't wake them"
+  check "posted" wait_for 25 log_since "Posted stationary keep-awake mouse event"
+  sleep 6 # past the next look at the idle time, every 5 s
+  check "still dimmed" not_logged_since "Restored brightness"
+
+  step "but a move of the mouse does"
+  log_mark
+  move_to $((WW / 2)) $((WH / 2))
+  check "restored" wait_for 3 log_since "Restored brightness on 1 display(s) (user input)"
+  check "to what it was" log_since "simulated brightness 80%"
+}
+
+scenario_activity() {
+  step "another app keeping the display on suspends dimming"
+  log_mark
+  caffeinate -d &
+  echo $! >"$dir/caffeinate.pid"
+  click_icon
+  check "seen" wait_for 10 log_since "Display activity began: caffeinate"
+  sleep 12 # more than twice the delay
+  check "not dimmed" not_logged_since "Dimmed "
+
+  step "and once it's done, they dim after the full delay"
+  log_mark
+  kill "$(cat "$dir/caffeinate.pid")"
+  wait "$(cat "$dir/caffeinate.pid")" 2>/dev/null # or bash says it was terminated
+  check "ended" wait_for 10 log_since "Display activity ended"
+  check "dimmed" wait_for 15 log_since "Dimmed 1 display(s)"
+}
+
+# badge_total: the Dock's badges, as the app last counted them.
+badge_total() {
+  local total
+  total=$(grep -oE 'Dock badge total is [0-9]+' "$log" | tail -1 | grep -oE '[0-9]+$')
+  echo "${total:-0}"
+}
+scenario_badges() {
+  local others
+  step "Preview Dimming dims, whatever the settings"
+  : >"$dir/badge"
+  osascript -l JavaScript script/e2e/badge.js "$dir/badge" >/dev/null 2>&1 &
+  echo $! >"$dir/badge.pid"
+  sleep 2 # its icon comes into the Dock
+  open_panel
+  click_control "Preview Dimming"
+  check "dimmed" wait_for 5 log_since "Dimmed 1 display(s) to 30%"
+
+  step "the Dock's badges are shown over the display"
+  sleep 3 # past a look at the Dock, every 2 s
+  others=$(badge_total) # System Settings may have one of its own
+  echo 3 >"$dir/badge"
+  check "their total" wait_for 5 \
+    log_since "Dock badge total is $((others + 3)); showing overlay on 1 display(s)"
+  sleep 0.5
+  shot badge
+  log_mark
+  check "moved" wait_for 8 log_since "badge overlay at"
+  echo 99+ >"$dir/badge"
+  check "updated" wait_for 5 log_since "Dock badge total is $((others + 99))+;"
+  echo >"$dir/badge"
+  if ((others)); then
+    check "without it" wait_for 5 log_since "Dock badge total is $others;"
+  else
+    check "hidden without any" wait_for 5 log_since "Dock badge total is zero; overlay hidden"
+  fi
+
+  step "a key restores the brightness"
+  log_mark
+  drive session key $KEY_SHIFT
+  check "restored" wait_for 3 log_since "Restored brightness on 1 display(s) (user input)"
+  check "the badges let be" log_since "Badge overlay monitoring stopped"
+}
+
+scenario_no_brightness() {
+  step "a preview without a display to dim says so"
+  open_panel
+  click_control "Preview Dimming"
+  check "failed" wait_for 5 log_since "Preview failed: no controllable display"
+  sleep 1
+  shot alert
+  drive session key $KEY_RETURN
+  step "and ZZZ goes on"
+  sleep 0.5
+  log_mark
+  click_icon
+  check "on" wait_for 3 log_since "[App] ZZZ turned on"
+}
+
+scenario_quit() {
+  step "quitting while on and dimmed puts everything back"
+  click_icon
+  check "on" wait_for 3 holds_assertion
+  open_panel
+  click_control "Preview Dimming"
+  check "dimmed" wait_for 5 log_since "Dimmed 1 display(s)"
+  # The way to the panel is input, which restores the brightness: quit as macOS does, logging out.
+  log_mark
+  kill -0 "$app_pid" && osascript -l JavaScript -e "ObjC.import('AppKit');
+    \$.NSRunningApplication.runningApplicationWithProcessIdentifier($app_pid).terminate" >/dev/null
+  check "quit" wait_for 5 app_exited
+  check "restored" log_since "Restored brightness on 1 display(s) (ZZZ turned off)"
+  check "no assertion" no_assertion
+  check "its last word" file_log_has "ZZZ terminated"
+}
+
+KEY_SHIFT=56
+e2e_run "$@"

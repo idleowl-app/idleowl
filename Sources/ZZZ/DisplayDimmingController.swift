@@ -106,7 +106,7 @@ final class DisplayDimmingController {
 
         let idleSinceDisplayActivity = displayActivityEndedAt.map { max(0, now - $0) }
         let effectiveIdleSeconds = min(idleSeconds, idleSinceDisplayActivity ?? idleSeconds)
-        let delay = TimeInterval(delayMinutes * 60)
+        let delay = TimeInterval(delayMinutes) * DebugSupport.secondsPerMinute
         guard effectiveIdleSeconds >= delay, !isDimmed else { return }
 
         AppLog.log(.dimming, "Dimming: idle \(Int(effectiveIdleSeconds)) s ≥ delay \(Int(delay)) s "
@@ -202,6 +202,9 @@ private final class DisplayBrightnessController {
     private let setDisplayServicesBrightness: SetBrightness?
     private let displayIOServicePort: DisplayIOServicePort?
     private var originalBrightness: [CGDirectDisplayID: Float] = [:]
+    /// Each display's brightness in an end-to-end test, or nil to control the real ones.
+    private var simulatedBrightness: [CGDirectDisplayID: Float]? =
+        DebugSupport.simulatesBrightness ? [:] : nil
 
     init() {
         let path = "/System/Library/PrivateFrameworks/DisplayServices.framework/DisplayServices"
@@ -285,6 +288,8 @@ private final class DisplayBrightnessController {
     }
 
     private func brightness(for displayID: CGDirectDisplayID) -> Float? {
+        if let simulatedBrightness { return simulatedBrightness[displayID] ?? 0.8 }
+
         var value: Float = 0
         if let getDisplayServicesBrightness,
            getDisplayServicesBrightness(displayID, &value) == 0 {
@@ -305,6 +310,12 @@ private final class DisplayBrightnessController {
 
     @discardableResult
     private func setBrightness(_ brightness: Float, for displayID: CGDirectDisplayID) -> Bool {
+        if simulatedBrightness != nil {
+            simulatedBrightness?[displayID] = brightness
+            DebugSupport.log("simulated brightness \(Int((brightness * 100).rounded()))%")
+            return true
+        }
+
         if let setDisplayServicesBrightness,
            setDisplayServicesBrightness(displayID, brightness) == 0 {
             return true

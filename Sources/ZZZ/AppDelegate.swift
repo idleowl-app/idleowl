@@ -20,7 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let powerAssertion = PowerAssertionController()
     private let activity = ActivityController()
     private let accessibility = AccessibilityController()
-    private let displayDimming = DisplayDimmingController()
+    private let displayDimming = DisplayDimmingController(defaults: DebugSupport.defaults)
     private let badgeOverlay = BadgeOverlayController()
 
     private var isEnabled = false
@@ -49,6 +49,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         updateStatusItem()
+        DebugSupport.start(statusItem: statusItem)
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -122,6 +123,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.onClose = { [weak self] in
             self?.statusItem.button?.isHighlighted = false
             self?.panelControls = nil
+            DebugSupport.log("panel closed")
         }
         button.target = self
         button.action = #selector(statusItemClicked(_:))
@@ -217,11 +219,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let button = statusItem.button else { return }
         panel.present(buildPanelContent(), below: button)
         button.isHighlighted = true
+        logPanel()
     }
 
     private func rebuildPanel() {
         guard panel.isVisible else { return }
         panel.replaceContent(buildPanelContent())
+        logPanel()
+    }
+
+    private func logPanel() {
+        guard let content = panel.contentView else { return }
+        DebugSupport.logControls(in: content)
+        DebugSupport.log("panel shown")
     }
 
     /// Updates control values in place; rebuilds only when the row structure changed.

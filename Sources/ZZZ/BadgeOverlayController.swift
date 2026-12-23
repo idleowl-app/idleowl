@@ -217,6 +217,7 @@ private final class RandomBadgeOverlay {
             x: bounds.minX + bounds.width * CGFloat.random(in: 0...1),
             y: bounds.minY + bounds.height * CGFloat.random(in: 0...1)
         ))
+        DebugSupport.logPosition(of: "badge overlay", at: panel.frame)
     }
 
     private func constrainToScreen() {
