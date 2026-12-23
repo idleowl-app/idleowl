@@ -19,9 +19,11 @@ struct ActivitySystem {
 /// It observes input only while it has a use for it: when Idleless is on, or while a preview waits for
 /// input. Otherwise Idleless sees no keys and isn't woken by each move of the mouse.
 final class ActivityController {
+    private static let intervalMinutesKey = "keepAwakeIntervalMinutes"
+    static let availableIntervalMinutes = [1, 2, 3, 4, 5, 10, 15]
     // Apps commonly mark an untouched desktop idle after about five minutes.
     // Posting at four minutes leaves time for a delayed timer tick.
-    static let eventInterval: TimeInterval = 4 * DebugSupport.secondsPerMinute
+    private static let defaultIntervalMinutes = 4
     private static let pollInterval: TimeInterval = 5
     // Input arrives continuously while the user is active; only log input that
     // ends a noticeable idle period so the log stays readable.
@@ -41,6 +43,7 @@ final class ActivityController {
         .tabletPoint, .tabletProximity
     ]
 
+    private let defaults: UserDefaults
     private let system: ActivitySystem
     private var pollTimer: Timer?
     private var fallbackTimer: Timer?
@@ -63,10 +66,28 @@ final class ActivityController {
         }
     }
 
-    init(system: ActivitySystem = ActivitySystem()) {
+    init(defaults: UserDefaults, system: ActivitySystem = ActivitySystem()) {
+        self.defaults = defaults
         self.system = system
         lastUserActivity = system.uptime()
         lastActivity = lastUserActivity
+        defaults.register(defaults: [Self.intervalMinutesKey: Self.defaultIntervalMinutes])
+    }
+
+    /// How long without input before the keep-awake event is posted, and then between one and the next.
+    var intervalMinutes: Int {
+        get {
+            let minutes = defaults.integer(forKey: Self.intervalMinutesKey)
+            return Self.availableIntervalMinutes.contains(minutes) ? minutes : Self.defaultIntervalMinutes
+        }
+        set {
+            defaults.set(newValue, forKey: Self.intervalMinutesKey)
+            AppLog.log(.settings, "Keep-awake interval set to \(newValue) min")
+        }
+    }
+
+    private var eventInterval: TimeInterval {
+        TimeInterval(intervalMinutes) * DebugSupport.secondsPerMinute
     }
 
     var isRunning: Bool { pollTimer != nil }
@@ -79,7 +100,7 @@ final class ActivityController {
         lastUserActivity = system.uptime() - systemIdle
         lastActivity = lastUserActivity
         AppLog.log(.input, "Keep-awake polling started (system idle \(Int(systemIdle)) s; "
-            + "stationary mouse event every \(Int(Self.eventInterval)) s of inactivity)")
+            + "stationary mouse event every \(Int(eventInterval)) s of inactivity)")
         pollTimer = .onMain(after: Self.pollInterval, repeats: true, tolerance: 0.5) { [weak self] in
             self?.poll()
         }
@@ -116,7 +137,7 @@ final class ActivityController {
         let idleSeconds = max(0, now - lastUserActivity)
         idleTimeChanged?(idleSeconds)
 
-        guard trusted, now - lastActivity >= Self.eventInterval else { return }
+        guard trusted, now - lastActivity >= eventInterval else { return }
         guard let location = system.postStationaryMouseMove() else {
             // The next poll tries again.
             if !hasReportedPostFailure {

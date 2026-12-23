@@ -5,6 +5,7 @@ import ServiceManagement
 struct PanelState {
     var isOn: Bool
     var needsAccessibility: Bool
+    var keepAwakeIntervalMinutes: Int
     var isDimmingEnabled: Bool
     var dimmingDelayMinutes: Int
     var dimBrightness: Double
@@ -18,6 +19,7 @@ struct PanelState {
 /// What the panel's controls do.
 protocol PanelContentDelegate: AnyObject {
     func panelDidSetIdleless(on: Bool)
+    func panelDidSetKeepAwakeInterval(minutes: Int)
     func panelDidSetDimming(enabled: Bool)
     func panelDidSetDimmingDelay(minutes: Int)
     /// `isFinal` is false while the slider is still being dragged.
@@ -25,6 +27,7 @@ protocol PanelContentDelegate: AnyObject {
     func panelDidChooseLaunchAtLogin()
     func panelDidChoosePreview()
     func panelDidChooseAccessibilitySettings()
+    func panelDidChooseAbout()
     func panelDidChooseQuit()
 }
 
@@ -36,6 +39,7 @@ final class PanelContent: NSObject {
     private let loginItemNote: String?
     private let enabledSwitch = NSSwitch()
     private let statusRow = PanelRowButton(title: "", symbolName: nil)
+    private let intervalPopUp = NSPopUpButton(frame: .zero, pullsDown: false)
     private let dimmingSwitch = NSSwitch()
     private let delayPopUp = NSPopUpButton(frame: .zero, pullsDown: false)
     private let brightnessValue = NSTextField(labelWithString: "")
@@ -50,14 +54,13 @@ final class PanelContent: NSObject {
         let builder = PanelContentBuilder()
         builder.add(makeHeader())
         builder.add(statusRow)
+        Self.addMinutes(ActivityController.availableIntervalMinutes, to: intervalPopUp)
+        builder.add(makeRow("Simulate Activity After", intervalPopUp, #selector(changeInterval)))
 
         builder.addSeparator()
         builder.addSectionHeader("Display Dimming")
         builder.add(makeRow("Enable Display Dimming", dimmingSwitch, #selector(changeDimming)))
-        for minutes in DisplayDimmingController.availableDelayMinutes {
-            delayPopUp.addItem(withTitle: minutes == 1 ? "1 Minute" : "\(minutes) Minutes")
-            delayPopUp.lastItem?.tag = minutes
-        }
+        Self.addMinutes(DisplayDimmingController.availableDelayMinutes, to: delayPopUp)
         builder.add(makeRow("Dim After", delayPopUp, #selector(changeDelay)))
         builder.add(makeBrightnessRow())
         builder.add(PanelRowButton(
@@ -72,6 +75,12 @@ final class PanelContent: NSObject {
         builder.add(makeRow("Launch at Login", note: loginItemNote, loginSwitch, #selector(chooseLaunchAtLogin)))
 
         builder.addSeparator()
+        builder.add(PanelRowButton(
+            title: "About Idleless",
+            symbolName: "info.circle",
+            target: self,
+            action: #selector(chooseAbout)
+        ))
         builder.add(PanelRowButton(
             title: "Quit Idleless",
             symbolName: "power",
@@ -88,12 +97,20 @@ final class PanelContent: NSObject {
         guard state.loginItemNote == loginItemNote else { return false }
         Self.set(enabledSwitch, on: state.isOn)
         updateStatusRow(state)
+        intervalPopUp.selectItem(withTag: state.keepAwakeIntervalMinutes)
         Self.set(dimmingSwitch, on: state.isDimmingEnabled)
         delayPopUp.selectItem(withTag: state.dimmingDelayMinutes)
         brightnessSlider.doubleValue = state.dimBrightness * 100
         brightnessValue.stringValue = state.dimBrightness.percentText
         Self.set(loginSwitch, on: state.loginItemStatus == .enabled)
         return true
+    }
+
+    private static func addMinutes(_ choices: [Int], to popUp: NSPopUpButton) {
+        for minutes in choices {
+            popUp.addItem(withTitle: minutes == 1 ? "1 Minute" : "\(minutes) Minutes")
+            popUp.lastItem?.tag = minutes
+        }
     }
 
     private static func set(_ control: NSSwitch, on: Bool) {
@@ -127,6 +144,10 @@ final class PanelContent: NSObject {
         delegate?.panelDidSetIdleless(on: enabledSwitch.state == .on)
     }
 
+    @objc private func changeInterval() {
+        delegate?.panelDidSetKeepAwakeInterval(minutes: intervalPopUp.selectedTag())
+    }
+
     @objc private func changeDimming() {
         delegate?.panelDidSetDimming(enabled: dimmingSwitch.state == .on)
     }
@@ -148,6 +169,7 @@ final class PanelContent: NSObject {
     @objc private func chooseLaunchAtLogin() { delegate?.panelDidChooseLaunchAtLogin() }
     @objc private func choosePreview() { delegate?.panelDidChoosePreview() }
     @objc private func chooseAccessibilitySettings() { delegate?.panelDidChooseAccessibilitySettings() }
+    @objc private func chooseAbout() { delegate?.panelDidChooseAbout() }
     @objc private func chooseQuit() { delegate?.panelDidChooseQuit() }
 
     // MARK: - Rows

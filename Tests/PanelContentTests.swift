@@ -5,6 +5,7 @@ private enum PanelContentTests {
     private final class Recorder: NSObject, PanelContentDelegate {
         var calls: [String] = []
         func panelDidSetIdleless(on: Bool) { calls.append("idleless \(on)") }
+        func panelDidSetKeepAwakeInterval(minutes: Int) { calls.append("interval \(minutes)") }
         func panelDidSetDimming(enabled: Bool) { calls.append("dimming \(enabled)") }
         func panelDidSetDimmingDelay(minutes: Int) { calls.append("delay \(minutes)") }
         func panelDidSetDimBrightness(_ brightness: Double, isFinal: Bool) {
@@ -13,6 +14,7 @@ private enum PanelContentTests {
         func panelDidChooseLaunchAtLogin() { calls.append("login") }
         func panelDidChoosePreview() { calls.append("preview") }
         func panelDidChooseAccessibilitySettings() { calls.append("accessibility") }
+        func panelDidChooseAbout() { calls.append("about") }
         func panelDidChooseQuit() { calls.append("quit") }
         @objc func press() { calls.append("press") }
     }
@@ -28,7 +30,7 @@ private enum PanelContentTests {
     private static func showsStateAndReportsChanges() {
         // On: the icon of the off state is in the app's bundle, which a test doesn't have.
         var state = PanelState(
-            isOn: true, needsAccessibility: false, isDimmingEnabled: true,
+            isOn: true, needsAccessibility: false, keepAwakeIntervalMinutes: 4, isDimmingEnabled: true,
             dimmingDelayMinutes: 5, dimBrightness: 0.42, loginItemStatus: .notFound
         )
         let recorder = Recorder()
@@ -38,20 +40,26 @@ private enum PanelContentTests {
         }
 
         let idleless: NSSwitch = control("Enable Idleless")
+        let interval: NSPopUpButton = control("Simulate Activity After")
         let delay: NSPopUpButton = control("Dim After")
         let brightness: NSSlider = control("Dim Brightness")
+        let about: PanelRowButton = control("About Idleless")
         let status: PanelRowButton = control("Active — Mac Will Stay Awake")
         precondition(idleless.state == .on)
+        precondition(interval.selectedTag() == 4)
         precondition(delay.selectedTag() == 5)
         precondition(brightness.doubleValue == 42)
         precondition(status.accessibilityRole() == .staticText && !status.accessibilityPerformPress())
 
         idleless.performClick(nil)
+        interval.selectItem(withTag: 10)
+        interval.sendAction(interval.action, to: interval.target)
         delay.selectItem(withTag: 30)
         delay.sendAction(delay.action, to: delay.target)
         brightness.doubleValue = 60
         brightness.sendAction(brightness.action, to: brightness.target)
-        precondition(recorder.calls == ["idleless false", "delay 30", "brightness 60%"])
+        precondition(about.accessibilityPerformPress())
+        precondition(recorder.calls == ["idleless false", "interval 10", "delay 30", "brightness 60%", "about"])
 
         state.needsAccessibility = true
         precondition(content.update(to: state))

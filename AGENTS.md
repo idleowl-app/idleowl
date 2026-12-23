@@ -39,5 +39,5 @@ This repo is public, its history included: a later commit doesn't take back what
 
 Change these only together with `script/e2e/run`:
 
-- `AppLog` lines: the startup settings, `Menu-bar icon …`, `Idleless turned on` and `turned off`, `Display dimming enabled`, `Dimming delay set to`, `Dim brightness set to`, `Dimmed … display(s) to`, `Restored brightness on`, `Preview failed`, `Posted stationary keep-awake mouse event`, `Display activity began` and `ended`, `Dock badge total is`, `Badge overlay monitoring stopped`, `Idleless terminated`.
+- `AppLog` lines: the startup settings, `Menu-bar icon …`, `Idleless turned on` and `turned off`, `About chosen from panel`, `Display dimming enabled`, `Keep-awake interval set to`, `Dimming delay set to`, `Dim brightness set to`, `Dimmed … display(s) to`, `Restored brightness on`, `Preview failed`, `Posted stationary keep-awake mouse event`, `Display activity began` and `ended`, `Dock badge total is`, `Badge overlay monitoring stopped`, `Idleless terminated`.
 - Debug lines, on stderr only: `input TAG KIND …`, `status item at X,Y`, `control LABEL at X,Y` (the control's accessibility label), `panel shown`, `panel closed`, `badge overlay at X,Y`, `simulated brightness N%`.

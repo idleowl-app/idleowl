@@ -121,6 +121,7 @@ scenario_launch() {
   step "Idleless starts off, with its defaults"
   check "launched" log_has "[App] Idleless "
   check "default settings" log_has "dimming disabled, delay 10 min, dim brightness 30%"
+  check "the keep-awake interval's too" log_has "keep-awake interval 4 min"
   check "no assertion" no_assertion
   check "the log file has it too" wait_for 3 file_log_has "[Settings] Startup settings"
   shot launched
@@ -185,15 +186,29 @@ scenario_panel() {
   click_control "Enable Idleless"
   check "off" wait_for 3 log_since "[App] Idleless turned off"
   check "the panel stayed open" not_logged_since "panel closed"
+
+  step "About shows the version and license"
+  log_mark
+  click_control "About Idleless"
+  check "chosen" wait_for 3 log_since "[App] About chosen from panel"
+  check "the panel closed" wait_for 3 log_since "panel closed"
+  sleep 1
+  shot about
 }
 
 scenario_settings() {
   local x y brightness
   step "the panel changes the settings"
   open_panel
+  # The menus take their own events: the app isn't asked whether they came.
+  drive session click $(position_of "control Simulate Activity After")
+  sleep 0.5
+  shot interval-menu
+  drive session key $KEY_UP
+  drive session key $KEY_RETURN
+  check "interval 3 minutes" wait_for 3 log_since "Keep-awake interval set to 3 min"
   click_control "Enable Display Dimming"
   check "dimming enabled" wait_for 3 log_since "Display dimming enabled"
-  # The menu takes its own events: the app isn't asked whether they came.
   drive session click $(position_of "control Dim After")
   sleep 0.5
   shot delay-menu
@@ -213,8 +228,10 @@ scenario_settings() {
   click_control "Quit Idleless"
   check "quit" wait_for 5 app_exited
   check "in its settings" setting_is displayDimmingDelayMinutes 2
+  check "the interval too" setting_is keepAwakeIntervalMinutes 3
   launch
   check "after a relaunch" wait_for 3 log_since "dimming enabled, delay 2 min, dim brightness $brightness%"
+  check "the interval too" log_since "keep-awake interval 3 min"
   check "still off" no_assertion
 }
 
