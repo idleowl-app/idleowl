@@ -113,6 +113,7 @@ The tests don't cover these:
 ## To do
 
 - [ ] A Homebrew tap that builds from source.
+- [ ] Review whether agents can work with the app. i.e. turn it on/off on schedule, etc.
 
 ## License
 
