@@ -43,8 +43,8 @@ enum DebugSupport {
         log("\(name) at \(Int(rect.midX)),\(Int(mainScreen.frame.maxY - rect.midY))")
     }
 
-    /// Logs where each control under `view` is, by its accessibility label: a slider's knob, and any
-    /// other's center.
+    /// Logs where each control under `view` is, by its accessibility label: a slider's knob and its
+    /// stops, counted from 1, and any other's center.
     static func logControls(in view: NSView) {
         guard isEnabled, let window = view.window else { return }
         for subview in view.subviews {
@@ -54,6 +54,12 @@ enum DebugSupport {
                     .knobRect(flipped: control.isFlipped) ?? control.bounds
                 logPosition(of: "control \(label)",
                             at: window.convertToScreen(control.convert(rect, to: nil)))
+                if let slider = control as? NSSlider {
+                    for index in 0..<slider.numberOfTickMarks {
+                        logPosition(of: "control \(label) stop \(index + 1)",
+                                    at: window.convertToScreen(slider.convert(slider.rectOfTickMark(at: index), to: nil)))
+                    }
+                }
             }
             logControls(in: subview)
         }

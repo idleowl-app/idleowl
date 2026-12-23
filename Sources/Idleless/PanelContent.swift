@@ -39,9 +39,11 @@ final class PanelContent: NSObject {
     private let loginItemNote: String?
     private let enabledSwitch = NSSwitch()
     private let statusRow = PanelRowButton(title: "", symbolName: nil)
-    private let intervalPopUp = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let intervalValue = NSTextField(labelWithString: "")
+    private let intervalSlider = MinutesSlider(choices: ActivityController.availableIntervalMinutes)
     private let dimmingSwitch = NSSwitch()
-    private let delayPopUp = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let delayValue = NSTextField(labelWithString: "")
+    private let delaySlider = MinutesSlider(choices: DisplayDimmingController.availableDelayMinutes)
     private let brightnessValue = NSTextField(labelWithString: "")
     private let brightnessSlider = NSSlider(value: 1, minValue: 1, maxValue: 100, target: nil, action: nil)
     private let loginSwitch = NSSwitch()
@@ -54,15 +56,16 @@ final class PanelContent: NSObject {
         let builder = PanelContentBuilder()
         builder.add(makeHeader())
         builder.add(statusRow)
-        Self.addMinutes(ActivityController.availableIntervalMinutes, to: intervalPopUp)
-        builder.add(makeRow("Simulate Activity After", intervalPopUp, #selector(changeInterval)))
+        builder.add(makeSliderRow("Simulate Activity After", intervalValue, intervalSlider, #selector(changeInterval)))
 
         builder.addSeparator()
         builder.addSectionHeader("Display Dimming")
         builder.add(makeRow("Enable Display Dimming", dimmingSwitch, #selector(changeDimming)))
-        Self.addMinutes(DisplayDimmingController.availableDelayMinutes, to: delayPopUp)
-        builder.add(makeRow("Dim After", delayPopUp, #selector(changeDelay)))
-        builder.add(makeBrightnessRow())
+        builder.add(makeSliderRow("Dim After", delayValue, delaySlider, #selector(changeDelay)))
+        builder.add(makeSliderRow(
+            "Dim Brightness", brightnessValue, brightnessSlider, #selector(changeBrightness),
+            icons: (low: "sun.min", high: "sun.max")
+        ))
         builder.add(PanelRowButton(
             title: "Preview Dimming",
             symbolName: "play.fill",
@@ -97,20 +100,15 @@ final class PanelContent: NSObject {
         guard state.loginItemNote == loginItemNote else { return false }
         Self.set(enabledSwitch, on: state.isOn)
         updateStatusRow(state)
-        intervalPopUp.selectItem(withTag: state.keepAwakeIntervalMinutes)
+        intervalSlider.minutes = state.keepAwakeIntervalMinutes
+        intervalValue.stringValue = intervalSlider.minutes.minutesText
         Self.set(dimmingSwitch, on: state.isDimmingEnabled)
-        delayPopUp.selectItem(withTag: state.dimmingDelayMinutes)
+        delaySlider.minutes = state.dimmingDelayMinutes
+        delayValue.stringValue = delaySlider.minutes.minutesText
         brightnessSlider.doubleValue = state.dimBrightness * 100
         brightnessValue.stringValue = state.dimBrightness.percentText
         Self.set(loginSwitch, on: state.loginItemStatus == .enabled)
         return true
-    }
-
-    private static func addMinutes(_ choices: [Int], to popUp: NSPopUpButton) {
-        for minutes in choices {
-            popUp.addItem(withTitle: minutes == 1 ? "1 Minute" : "\(minutes) Minutes")
-            popUp.lastItem?.tag = minutes
-        }
     }
 
     private static func set(_ control: NSSwitch, on: Bool) {
@@ -145,7 +143,10 @@ final class PanelContent: NSObject {
     }
 
     @objc private func changeInterval() {
-        delegate?.panelDidSetKeepAwakeInterval(minutes: intervalPopUp.selectedTag())
+        // A drag reports each move, also between two stops.
+        guard intervalSlider.minutes.minutesText != intervalValue.stringValue else { return }
+        intervalValue.stringValue = intervalSlider.minutes.minutesText
+        delegate?.panelDidSetKeepAwakeInterval(minutes: intervalSlider.minutes)
     }
 
     @objc private func changeDimming() {
@@ -153,7 +154,9 @@ final class PanelContent: NSObject {
     }
 
     @objc private func changeDelay() {
-        delegate?.panelDidSetDimmingDelay(minutes: delayPopUp.selectedTag())
+        guard delaySlider.minutes.minutesText != delayValue.stringValue else { return }
+        delayValue.stringValue = delaySlider.minutes.minutesText
+        delegate?.panelDidSetDimmingDelay(minutes: delaySlider.minutes)
     }
 
     @objc private func changeBrightness() {
@@ -219,35 +222,42 @@ final class PanelContent: NSObject {
         row.addSubview(control)
     }
 
-    private func makeBrightnessRow() -> NSView {
+    /// A label and the slider's value, with the slider under them, between two symbols if it has any.
+    private func makeSliderRow(
+        _ title: String, _ value: NSTextField, _ slider: NSSlider, _ action: Selector,
+        icons: (low: String, high: String)? = nil
+    ) -> NSView {
         let row = NSView(frame: NSRect(x: 0, y: 0, width: PanelLayout.width, height: 58))
         let left = PanelLayout.horizontalInset
         let right = PanelLayout.width - PanelLayout.horizontalInset
 
-        let label = Self.makeLabel("Dim Brightness", font: PanelFont.item)
+        let label = Self.makeLabel(title, font: PanelFont.item)
         label.frame = NSRect(x: left, y: 35, width: right - left - 60, height: PanelLayout.lineHeight)
+        row.addSubview(label)
 
-        brightnessValue.font = .monospacedDigitSystemFont(ofSize: PanelFont.item.pointSize, weight: .regular)
-        brightnessValue.textColor = .secondaryLabelColor
-        brightnessValue.alignment = .right
-        brightnessValue.frame = NSRect(x: right - 60, y: 35, width: 60, height: PanelLayout.lineHeight)
+        value.font = .monospacedDigitSystemFont(ofSize: PanelFont.item.pointSize, weight: .regular)
+        value.textColor = .secondaryLabelColor
+        value.alignment = .right
+        value.frame = NSRect(x: right - 60, y: 35, width: 60, height: PanelLayout.lineHeight)
+        row.addSubview(value)
 
-        let iconSize: CGFloat = 18
-        let lowIcon = Self.makeSymbolView("sun.min", pointSize: 12)
-        lowIcon.frame = NSRect(x: left, y: 8, width: iconSize, height: iconSize)
-        let highIcon = Self.makeSymbolView("sun.max", pointSize: 14)
-        highIcon.frame = NSRect(x: right - iconSize, y: 8, width: iconSize, height: iconSize)
-
-        brightnessSlider.target = self
-        brightnessSlider.action = #selector(changeBrightness)
-        brightnessSlider.isContinuous = true
-        brightnessSlider.setAccessibilityLabel("Dim Brightness")
-        let sliderX = lowIcon.frame.maxX + 6
-        brightnessSlider.frame = NSRect(x: sliderX, y: 7, width: highIcon.frame.minX - 6 - sliderX, height: 20)
-
-        for subview in [label, brightnessValue, lowIcon, highIcon, brightnessSlider] {
-            row.addSubview(subview)
+        slider.target = self
+        slider.action = action
+        slider.isContinuous = true
+        slider.setAccessibilityLabel(title)
+        var track = left...right
+        if let icons {
+            let iconSize: CGFloat = 18
+            let lowIcon = Self.makeSymbolView(icons.low, pointSize: 12)
+            lowIcon.frame = NSRect(x: left, y: 8, width: iconSize, height: iconSize)
+            let highIcon = Self.makeSymbolView(icons.high, pointSize: 14)
+            highIcon.frame = NSRect(x: right - iconSize, y: 8, width: iconSize, height: iconSize)
+            row.addSubview(lowIcon)
+            row.addSubview(highIcon)
+            track = (lowIcon.frame.maxX + 6)...(highIcon.frame.minX - 6)
         }
+        slider.frame = NSRect(x: track.lowerBound, y: 7, width: track.upperBound - track.lowerBound, height: 20)
+        row.addSubview(slider)
         return row
     }
 
@@ -267,4 +277,37 @@ final class PanelContent: NSObject {
         view.contentTintColor = .secondaryLabelColor
         return view
     }
+}
+
+/// A slider with a stop for each of the choices, evenly spaced however far apart they are.
+final class MinutesSlider: NSSlider {
+    private let choices: [Int]
+
+    init(choices: [Int]) {
+        self.choices = choices
+        super.init(frame: .zero)
+        minValue = 0
+        maxValue = Double(choices.count - 1)
+        numberOfTickMarks = choices.count
+        allowsTickMarkValuesOnly = true
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("MinutesSlider does not support NSCoding")
+    }
+
+    var minutes: Int {
+        get { choices[Int(doubleValue.rounded())] }
+        set { doubleValue = Double(choices.firstIndex(of: newValue) ?? 0) }
+    }
+
+    /// VoiceOver would read the number of the stop.
+    override func accessibilityValueDescription() -> String? {
+        minutes == 1 ? "1 minute" : "\(minutes) minutes"
+    }
+}
+
+private extension Int {
+    var minutesText: String { "\(self) min" }
 }

@@ -40,21 +40,22 @@ private enum PanelContentTests {
         }
 
         let idleless: NSSwitch = control("Enable Idleless")
-        let interval: NSPopUpButton = control("Simulate Activity After")
-        let delay: NSPopUpButton = control("Dim After")
+        let interval: MinutesSlider = control("Simulate Activity After")
+        let delay: MinutesSlider = control("Dim After")
         let brightness: NSSlider = control("Dim Brightness")
         let about: PanelRowButton = control("About Idleless")
         let status: PanelRowButton = control("Active — Mac Will Stay Awake")
         precondition(idleless.state == .on)
-        precondition(interval.selectedTag() == 4)
-        precondition(delay.selectedTag() == 5)
+        precondition(interval.minutes == 4)
+        precondition(delay.minutes == 5 && delay.accessibilityValueDescription() == "5 minutes")
         precondition(brightness.doubleValue == 42)
         precondition(status.accessibilityRole() == .staticText && !status.accessibilityPerformPress())
 
         idleless.performClick(nil)
-        interval.selectItem(withTag: 10)
+        interval.minutes = 10
         interval.sendAction(interval.action, to: interval.target)
-        delay.selectItem(withTag: 30)
+        interval.sendAction(interval.action, to: interval.target) // a drag that stays on its stop
+        delay.minutes = 30
         delay.sendAction(delay.action, to: delay.target)
         brightness.doubleValue = 60
         brightness.sendAction(brightness.action, to: brightness.target)

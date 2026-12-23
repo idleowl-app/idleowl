@@ -100,6 +100,12 @@ icon_clicked() {
 }
 more_icon_clicks_than() { (($(log_count "[App] Menu-bar icon ") > $1)); }
 click_control() { click $(position_of "control $1"); } # click_control <accessibility label>
+drag_to_stop() { # <accessibility label> <stop, from 1>
+  local x y to
+  read -r x y <<<"$(position_of "control $1")"
+  read -r to _ <<<"$(position_of "control $1 stop $2")"
+  drag "$x" "$y" "$(((x + to) / 2))" "$y" "$to" "$y"
+}
 open_panel() {
   log_mark
   right_click_icon
@@ -205,21 +211,11 @@ scenario_settings() {
   local x y brightness
   step "the panel changes the settings"
   open_panel
-  # The menus take their own events: the app isn't asked whether they came.
-  drive session click $(position_of "control Simulate Activity After")
-  sleep 0.5
-  shot interval-menu
-  drive session key $KEY_UP
-  drive session key $KEY_RETURN
+  drag_to_stop "Simulate Activity After" 3
   check "interval 3 minutes" wait_for 3 log_since "Keep-awake interval set to 3 min"
   click_control "Enable Display Dimming"
   check "dimming enabled" wait_for 3 log_since "Display dimming enabled"
-  drive session click $(position_of "control Dim After")
-  sleep 0.5
-  shot delay-menu
-  drive session key $KEY_UP
-  drive session key $KEY_UP
-  drive session key $KEY_RETURN
+  drag_to_stop "Dim After" 2
   check "delay 2 minutes" wait_for 3 log_since "Dimming delay set to 2 min"
   read -r x y <<<"$(position_of "control Dim Brightness")"
   drag "$x" "$y" "$((x + 20))" "$y" "$((x + 80))" "$y"
