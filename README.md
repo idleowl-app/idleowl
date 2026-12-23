@@ -64,7 +64,7 @@ The first implementation intentionally uses a same-coordinate mouse event. If a 
 
 # To-dos
 
-- [ ] See if it can be made more generic.
+- [ ] See if it can be made more generic. The "prevent idle" interval should be configurable.
 - [ ] Remove the `killAll` functionality - it's not related to the purpose of this app.
 - [ ] Rename to `DimAwake`, `Dimnap`, `ActiveNap` or let the agent suggest something better?
 - [ ] MIT license
