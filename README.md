@@ -12,9 +12,20 @@ Run:
 make install
 ```
 
-This compiles and ad-hoc signs `.build/Idleless.app`, then copies it to `~/Applications/Idleless.app`. To build without installing, run `make` or `make build`. To install elsewhere, use `make install INSTALL_DIR="/path/to/Applications"`.
+This compiles and signs `.build/Idleless.app`, then copies it to `~/Applications/Idleless.app`. To build without installing, run `make` or `make build`. To install elsewhere, use `make install INSTALL_DIR="/path/to/Applications"`.
 
-On first activation, macOS asks for Accessibility access. Enable Idleless under **System Settings → Privacy & Security → Accessibility**. If permission is missing or later revoked, the menu-bar icon turns orange and the right-click menu reports it.
+Idleless needs Accessibility access, and asks for it when you first turn it on:
+
+- **macOS 27.3 and later:** macOS no longer shows a prompt for apps like this one, so Idleless shows the steps itself. Under **System Settings → Privacy & Security → System & App Protection Override**, click **+**, pick Idleless under **Recently Requested** (or use **Choose App…**), then choose **Override System Protections**.
+- **Earlier versions:** macOS asks. Enable Idleless under **System Settings → Privacy & Security → Accessibility**.
+
+`make install` signs with the first code-signing certificate in your keychain, so access should carry over to the next build. Without a certificate, or with `make install CODESIGN_IDENTITY=-`, the signature is ad hoc and macOS may treat each build as a different app: if access stops working, remove Idleless from that list and add it again. Don't share a build signed with your certificate, since it can hold your name or email address; `make build` always signs ad hoc.
+
+If permission is missing or later revoked, the menu-bar owl turns orange with only one eye open, and the right-click menu reports it.
+
+## Icons
+
+The app icon is drawn from `Resources/AppIcon.svg` at build time, and the menu-bar icons are the `Resources/StatusIcon-*.svg` files, black on an 18 × 18 canvas. macOS tints them to suit the menu bar, except the orange warning icon, which the app colors itself. The other ideas considered are in `design/icons/index.html`.
 
 ## Controls
 
@@ -25,7 +36,7 @@ On first activation, macOS asks for Accessibility access. Enable Idleless under 
 
 On macOS 27.0.0 and 27.0.1, Idleless runs `/usr/bin/killall Dock` once after each system wake to work around Spaces keyboard shortcuts no longer responding after sleep. This works whenever Idleless is running, even while its keep-awake mode is off. It does not run on display-only wakes or on other macOS versions, including 27.0.2 and 27.1.
 
-Display dimming is off by default and only runs automatically while Idleless is on (the eye icon). Its timer uses the delay selected in “Dim After” (10 minutes by default). When the timer expires, Idleless remembers each controllable display's brightness and dims it to the configured level (30% by default). Keyboard, mouse, trackpad, or scroll input restores the remembered brightness, as does turning Idleless off or quitting.
+Display dimming is off by default and only runs automatically while Idleless is on (the owl's eyes are open). Its timer uses the delay selected in “Dim After” (10 minutes by default). When the timer expires, Idleless remembers each controllable display's brightness and dims it to the configured level (30% by default). Keyboard, mouse, trackpad, or scroll input restores the remembered brightness, as does turning Idleless off or quitting.
 
 Idleless also honors display-sleep assertions held by other applications, the same signal macOS uses to keep the screen on. It therefore does not dim during video playback—including non-fullscreen browser video—or calls in Safari, Chrome, QuickTime Player, VLC, and other apps that tell macOS their display content must remain visible. Both the current `PreventUserIdleDisplaySleep` assertion type and the legacy `NoDisplaySleepAssertion` alias that Chrome and VLC still request are recognized. If such an activity begins while the displays are dimmed, Idleless restores their brightness; after the activity ends, the full dimming delay starts again. MediaRemote's Now Playing state is not used: on current macOS it is unavailable to third-party apps and reports nothing even during playback.
 
@@ -60,11 +71,11 @@ The suite doesn't cover real display brightness, more than one display, missing 
 
 ## Manual verification
 
-1. Left-click the icon and confirm it changes from a moon to a filled eye.
+1. Left-click the icon and confirm the owl opens both eyes.
 2. Run `pmset -g assertions` and confirm `Idleless mode is enabled` appears only while Idleless is on.
 3. Grant Accessibility access, leave the Mac untouched for longer than five minutes, and confirm that an app that marks you as away when idle doesn't, and that the pointer hasn't moved.
 4. Move or type normally and confirm no synthetic event is posted until another four minutes of system input inactivity.
-5. Revoke Accessibility access while Idleless is on and confirm the orange icon and warning status appear within five seconds.
+5. Revoke Accessibility access while Idleless is on and confirm the orange one-eyed owl and warning status appear within five seconds.
 6. Disable and quit Idleless, checking that its assertion disappears immediately.
 7. Toggle Launch at Login, verify its state in System Settings, then log out and back in. Idleless should launch in the off state.
 8. Enable display dimming with a short delay and verify that it only dims while Idleless is on, genuine input restores the exact prior brightness, and Idleless's periodic stationary mouse event does not restore it.

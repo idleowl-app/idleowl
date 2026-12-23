@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Resting hourglass</title>
+  <defs>
+    <clipPath id="tile">
+      <path d="M383.4 100H640.6C722.2 100 763 100 806.9 113.9C854.9 131.3 892.7 169.1 910.1 217.1C924 261 924 301.8 924 383.4V640.6C924 722.2 924 763 910.1 806.9C892.7 854.9 854.9 892.7 806.9 910.1C763 924 722.2 924 640.6 924H383.4C301.8 924 261 924 217.1 910.1C169.1 892.7 131.3 854.9 113.9 806.9C100 763 100 722.2 100 640.6V383.4C100 301.8 100 261 113.9 217.1C131.3 169.1 169.1 131.3 217.1 113.9C261 100 301.8 100 383.4 100Z"/>
+    </clipPath>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#1a6163"/>
+      <stop offset="1" stop-color="#082c30"/>
+    </linearGradient>
+    <linearGradient id="sand" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#f8d583"/>
+      <stop offset="1" stop-color="#e0a03a"/>
+    </linearGradient>
+    <linearGradient id="brass" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#fbe3a4"/>
+      <stop offset="1" stop-color="#c58a2c"/>
+    </linearGradient>
+    <clipPath id="glass">
+      <path d="M254 372H322C446 372 446 484 512 484S578 372 702 372H770V652H702C578 652 578 540 512 540S446 652 322 652H254Z"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect x="100" y="100" width="824" height="824" fill="url(#ground)"/>
+    <path d="M254 372H322C446 372 446 484 512 484S578 372 702 372H770V652H702C578 652 578 540 512 540S446 652 322 652H254Z" fill="#dff5ef" fill-opacity=".16"/>
+    <g clip-path="url(#glass)">
+      <path d="M240 556C320 530 400 548 512 536S700 566 784 540V670H240Z" fill="url(#sand)"/>
+    </g>
+    <path d="M254 372H322C446 372 446 484 512 484S578 372 702 372H770V652H702C578 652 578 540 512 540S446 652 322 652H254Z" fill="none" stroke="#dff5ef" stroke-opacity=".85" stroke-width="16" stroke-linejoin="round"/>
+    <path d="M296 412H330C366 412 390 422 408 438M660 414C672 412 684 412 696 412H728" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="14" stroke-linecap="round"/>
+    <g fill="url(#brass)">
+      <rect x="206" y="330" width="52" height="364" rx="26"/>
+      <rect x="766" y="330" width="52" height="364" rx="26"/>
+    </g>
+    <path d="M383.4 100H640.6C722.2 100 763 100 806.9 113.9C854.9 131.3 892.7 169.1 910.1 217.1C924 261 924 301.8 924 383.4V640.6C924 722.2 924 763 910.1 806.9C892.7 854.9 854.9 892.7 806.9 910.1C763 924 722.2 924 640.6 924H383.4C301.8 924 261 924 217.1 910.1C169.1 892.7 131.3 854.9 113.9 806.9C100 763 100 722.2 100 640.6V383.4C100 301.8 100 261 113.9 217.1C131.3 169.1 169.1 131.3 217.1 113.9C261 100 301.8 100 383.4 100Z" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="8"/>
+  </g>
+</svg>

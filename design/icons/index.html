@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Idleless icon concepts</title>
+<meta name="claude:search" content="Icon exploration for Idleless, a macOS menu-bar app that keeps a Mac awake. Eight concepts, each with two app icons and three menu-bar states, shown on a mock desktop. Pick a concept, click its menu-bar icon to switch it on and off, and compare every icon at real size on light and dark menu bars. A design mockup, icon contact sheet and logo comparison.">
+<meta name="viewport" content="width=device-width">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#161616);--ink:light-dark(#141414,#f3f3f1);--dim:light-dark(#5c5c5a,#a9a9a5);--line:light-dark(#dededb,#343432);--soft:light-dark(#f1f1ee,#212120)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1,h2{font-weight:650;letter-spacing:-.02em;line-height:1.1}
+h1{font-size:32px}h2{font-size:30px}h3{font-size:19px;line-height:1.25}
+img{display:block;max-width:100%}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+:focus-visible{outline:3px solid #0a7aff;outline-offset:2px}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}.in{max-width:1240px;margin:auto}
+.k{filter:url(#black)}.w{filter:url(#white)}.o{filter:url(#orange)}
+
+header{padding:24px max(5vw,16px) 18px}
+header p{color:var(--dim);max-width:66ch;margin-top:6px}
+#rail{display:flex;align-items:flex-start;gap:6px;overflow-x:auto;margin:16px -8px 0;padding:4px}
+#rail button{flex:none;width:92px;padding:6px 4px 8px;border-radius:14px;font-size:13px;line-height:1.2;color:var(--dim)}
+#rail img{width:60px;margin:0 auto 2px}
+#rail [aria-pressed=true]{background:var(--soft);color:var(--ink);font-weight:600}
+
+#desk{color:var(--fg);background:var(--desk);transition:background .3s}
+#bar{display:flex;align-items:center;justify-content:flex-end;gap:6px;height:34px;padding:0 max(5vw,16px);font-size:14px;background:#ececea;color:#111}
+#bar.dark{background:#1b1b1d;color:#fff}
+#bar b{margin-right:auto;font-weight:650}
+#bar button{width:44px;height:34px;display:grid;place-items:center;border-radius:8px}
+#bar button:hover{background:#8884}
+#bar svg{width:22px;height:18px;margin:0 6px}
+#clock{font-variant-numeric:tabular-nums;margin-left:6px}
+#stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(24px,5vw,72px);align-items:center;padding-block:clamp(24px,4vw,52px)}
+#hero{width:min(100%,440px);margin:auto}
+#stage h2{font-size:clamp(34px,4.6vw,52px)}
+#idea{font-size:18px;margin-top:12px;max-width:46ch}
+#weak{margin-top:10px;max-width:52ch}
+.seg{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:20px}
+.seg div{display:flex;background:#0002;border-radius:12px;padding:3px}
+.seg button{min-height:44px;padding:0 14px;border-radius:9px;font-size:15px}
+.seg [aria-pressed=true]{background:#fff;color:#111;font-weight:600}
+.win{margin-top:22px;background:#fff;color:#161616;border-radius:14px;padding:12px 16px;box-shadow:0 10px 28px #0003;max-width:470px}
+.win p{font-size:13px;color:#666}
+.row{display:flex;align-items:center;gap:12px;padding:8px 0}.row span{flex:1}
+.row img{width:32px}
+.sw{width:38px;height:22px;border-radius:11px;background:#c9c9c9;position:relative;flex:none}
+.sw::after{content:"";position:absolute;inset:2px auto 2px 2px;width:18px;border-radius:9px;background:#fff}
+.sw.on{background:#0a7aff}.sw.on::after{left:18px}
+
+.c{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.2fr) minmax(0,1.45fr);gap:16px 36px;align-items:center;padding:26px 0;border-top:1px solid var(--line)}
+.c p{color:var(--dim);margin-top:6px;font-size:15px}
+.apps{display:flex;align-items:flex-end;gap:8px}.apps>img{flex:1 1 0;max-width:180px}
+.apps div{flex:none;width:32px;display:grid;gap:8px;justify-items:center;padding-bottom:8px}
+.st{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center;font-size:13px}
+.st div{background:var(--soft);border-radius:14px;padding:20px 6px 10px}
+.st img{width:56px;margin:0 auto 12px}
+.ink{filter:url(#black)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .ink{filter:url(#white)}}
+:root[data-theme=dark] .ink{filter:url(#white)}
+
+#lines{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:22px}
+#lines>div{border-radius:16px;padding:16px 18px;background:#ececea;color:#111}#lines>div+div{background:#1b1b1d;color:#fff}
+.ln{display:grid;grid-template-columns:104px repeat(8,minmax(0,1fr));align-items:center;height:44px;font-size:14px}
+.ln img{width:18px;height:18px;margin:auto}
+#notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 40px;margin-top:30px}
+#notes p{color:var(--dim);margin-top:4px;font-size:15px}code{font-size:.92em;overflow-wrap:anywhere}
+@media(max-width:900px){.c{grid-template-columns:repeat(2,minmax(0,1fr))}.c .st{grid-column:1/-1}#lines,#notes{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:620px){#stage,.c{grid-template-columns:minmax(0,1fr)}#hero{width:240px}.ln{grid-template-columns:70px repeat(8,minmax(0,1fr));font-size:13px}#lines>div{padding:12px 10px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="black" color-interpolation-filters="sRGB"><feFlood flood-color="#111"/><feComposite operator="in" in2="SourceAlpha"/></filter>
+  <filter id="white" color-interpolation-filters="sRGB"><feFlood flood-color="#fff"/><feComposite operator="in" in2="SourceAlpha"/></filter>
+  <filter id="orange" color-interpolation-filters="sRGB"><feFlood flood-color="#ff9500"/><feComposite operator="in" in2="SourceAlpha"/></filter>
+</svg>
+
+<header><div class="in">
+  <h1>Idleless icon concepts</h1>
+  <p>Eight ideas, each with two app icons and a menu-bar set. Pick one, then click its icon in the menu bar to turn Idleless on and off.</p>
+  <div id="rail"></div>
+</div></header>
+
+<main>
+<section id="desk">
+  <div id="bar">
+    <b>Finder</b>
+    <button id="status"><img width="18" height="18" alt=""></button>
+    <svg viewBox="0 0 22 18" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="1" y="4.5" width="17" height="9" rx="2.6"/><path d="M20 7.6v2.8" stroke-linecap="round" stroke-width="1.6"/><rect x="3" y="6.5" width="10" height="5" rx="1" fill="currentColor" stroke="none"/></svg>
+    <span id="clock"></span>
+  </div>
+  <div class="band" style="padding-block:0"><div class="in" id="stage">
+    <img id="hero" alt="">
+    <div>
+      <h2 id="name"></h2>
+      <p id="idea"></p>
+      <p id="weak"></p>
+      <div class="seg">
+        <div id="states"></div>
+        <div id="vars"></div>
+        <div id="modes"></div>
+      </div>
+      <div class="win">
+        <p>System Settings, Accessibility: one of the few places this app icon is seen</p>
+        <div class="row"><img id="set" alt=""><span>Idleless</span><i class="sw" id="sw"></i></div>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<section class="band"><div class="in">
+  <h2 style="margin-bottom:22px">Every icon, side by side</h2>
+  <div id="sheet"></div>
+</div></section>
+
+<section class="band" style="background:var(--soft)"><div class="in">
+  <h2>At real size in the menu bar</h2>
+  <div id="lines"></div>
+  <div id="notes">
+    <div><h3>The third state has its own shape</h3><p>Today, missing Accessibility access only turns the icon orange. Here the drawing also stops halfway, so it reads without colour.</p></div>
+    <div><h3>The current app icon has to change</h3><p>It is Apple's moon.zzz symbol, and Apple doesn't allow SF Symbols in app icons. All the artwork here is original.</p></div>
+    <div><h3>The SVGs are the source</h3><p>This page loads them directly from <code>design/icons/&lt;concept&gt;/</code>. Menu-bar files are black on an 18 × 18 canvas, ready for macOS to tint.</p></div>
+  </div>
+</div></section>
+</main>
+
+<script>
+{
+const C=[
+ {id:'upright-i',n:'Upright i',d:'#f7c9b4',f:'#2a0f08',i:'The app’s initial, as a small person. Off, it lies down. On, it gets up, and only its shadow stays asleep.',w:'My pick: it belongs to this name alone and stays clear at 16 pixels. The on state can look like an “info” icon.'},
+ {id:'midnight-sun',n:'Midnight sun',d:'#1d3f5a',f:'#fff',i:'A summer night in the far north: the sun dips towards the horizon and never sets.',w:'The most atmospheric app icon. The menu-bar set could pass for a weather or brightness app; the flat version holds up better when small.'},
+ {id:'owl',n:'Night owl',d:'#e9cfa6',f:'#2a170e',i:'The animal that is up when everyone else is asleep. Without Accessibility access, it keeps just one eye open.',w:'The most character, and the friendliest warning state. It is also the busiest drawing in the menu bar.'},
+ {id:'lid',n:'Lid',d:'#c6cedf',f:'#161c2e',i:'Closest to today’s icons: a sleeping eye opens. It replaces the moon and eye with one eye throughout.',w:'The easiest change for current users, and the least distinctive. Eyes often mean “show” or “preview”.'},
+ {id:'moon',n:'Full moon',d:'#12333c',f:'#fff',i:'The moon and the eye become one shape. A crescent fills out until it is a wide-open pupil.',w:'Very solid at small sizes. A crescent on its own usually means Do Not Disturb or dark mode.'},
+ {id:'still-pointer',n:'Still pointer',d:'#d9c7a5',f:'#26221a',i:'What the app really does: a mouse event that moves nothing. The pointer rests like a stone in raked sand.',w:'The most literal, and rich when large. The raked sand disappears below 32 pixels.'},
+ {id:'hourglass',n:'Resting hourglass',d:'#f8d774',f:'#231b08',i:'Lay an hourglass on its side and time stops running out. The idle timer never gets to the end.',w:'A clever change between off and on. An hourglass can also suggest waiting, and the on state looks a little like a bow tie.'},
+ {id:'cradle',n:'Perpetual cradle',d:'#dcdad4',f:'#1a1a1a',i:'A Newton’s cradle that never comes to rest: one small tap keeps everything going.',w:'The most elegant object when large. Its thin strings are the weakest thing here at 16 pixels.'}
+];
+const S=[['off','Off'],['on','On'],['alert','No access']],$=i=>document.getElementById(i);
+let cur=C.find(c=>'#'+c.id===location.hash)||C[0],st='on',va='app',mode='light';
+const seg=(id,label,opts,get,set)=>{const e=$(id);e.setAttribute('role','group');e.setAttribute('aria-label',label);
+ e.innerHTML=opts.map(([v,t])=>`<button data-v="${v}">${t}</button>`).join('');
+ e.onclick=x=>{const b=x.target.closest('button');if(b){set(b.dataset.v);draw()}};
+ return()=>e.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===get()))};
+const segs=[seg('states','State',S,()=>st,v=>st=v),
+ seg('vars','App icon',[['app','Main'],['app-alt','Alternate']],()=>va,v=>va=v),
+ seg('modes','Menu bar',[['light','Light bar'],['dark','Dark bar']],()=>mode,v=>mode=v)];
+$('rail').innerHTML=C.map(c=>`<button data-id="${c.id}"><img src="${c.id}/app.svg" alt="">${c.n}</button>`).join('');
+$('rail').onclick=e=>{const b=e.target.closest('button');if(b){cur=C.find(c=>c.id===b.dataset.id);history.replaceState(null,'','#'+cur.id);draw()}};
+$('status').onclick=()=>{st=st==='off'?'on':'off';draw()};
+addEventListener('hashchange',()=>{cur=C.find(c=>'#'+c.id===location.hash)||cur;draw()});
+function draw(){
+ $('desk').style.setProperty('--desk',cur.d);$('desk').style.setProperty('--fg',cur.f);
+ $('hero').src=$('set').src=`${cur.id}/${va}.svg`;$('hero').alt=`${cur.n} app icon`;
+ $('name').textContent=cur.n;$('idea').textContent=cur.i;$('weak').textContent=cur.w;
+ $('bar').className=mode;$('sw').className='sw'+(st==='alert'?'':' on');
+ const g=$('status').firstElementChild;g.src=`${cur.id}/menu-${st}.svg`;g.className=st==='alert'?'o':mode==='dark'?'w':'k';
+ $('status').setAttribute('aria-label','Idleless: '+S.find(s=>s[0]===st)[1]);
+ $('rail').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===cur.id));
+ segs.forEach(f=>f());
+}
+$('sheet').innerHTML=C.map(c=>`<article class="c"><div><h3>${c.n}</h3><p>${c.i}</p></div>
+ <div class="apps"><img src="${c.id}/app.svg" alt="${c.n}, main"><img src="${c.id}/app-alt.svg" alt="${c.n}, alternate"><div>${[32,16].map(s=>`<img src="${c.id}/app.svg" width="${s}" alt="">`).join('')}</div><div>${[32,16].map(s=>`<img src="${c.id}/app-alt.svg" width="${s}" alt="">`).join('')}</div></div>
+ <div class="st">${S.map(([s,t])=>`<div><img class="${s==='alert'?'o':'ink'}" src="${c.id}/menu-${s}.svg" alt="">${t}</div>`).join('')}</div></article>`).join('');
+$('lines').innerHTML=['k','w'].map(k=>`<div>${S.map(([s,t])=>`<div class="ln"><span>${t}</span>${C.map(c=>`<img class="${s==='alert'?'o':k}" src="${c.id}/menu-${s}.svg" alt="${c.n}" title="${c.n}">`).join('')}</div>`).join('')}</div>`).join('');
+$('clock').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+draw();
+}
+</script>
+</body>
+</html>

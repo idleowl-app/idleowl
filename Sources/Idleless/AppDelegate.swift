@@ -175,6 +175,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         AppLog.log(.accessibility, "Accessibility access missing; prompting the user")
         accessibility.requestAccess()
         updateStatusItem()
+        if accessibility.needsManualGrant {
+            // After this click is dealt with, so the icon and the panel already show the new state.
+            DispatchQueue.main.async { [weak self] in
+                self?.presentAccessibilityInstructions()
+            }
+        }
     }
 
     private func disable() {
@@ -190,21 +196,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func updateStatusItem() {
         guard let button = statusItem.button else { return }
 
-        let symbolName = isEnabled ? "eye.fill" : "moon.zzz"
         let description = isEnabled ? "Idleless is on" : "Idleless is off"
-        button.image = NSImage(systemSymbolName: symbolName, accessibilityDescription: description)
-        button.image?.isTemplate = true
-
+        let icon: StatusIcon
         if isEnabled && !accessibility.isTrusted {
+            icon = .alert
             button.toolTip = "Idleless: On — Accessibility access needed"
-            button.contentTintColor = .systemOrange
         } else if isEnabled {
+            icon = .on
             button.toolTip = "Idleless: On"
-            button.contentTintColor = nil
         } else {
+            icon = .off
             button.toolTip = "Idleless: Off"
-            button.contentTintColor = nil
         }
+        button.image = icon.image(accessibilityDescription: description)
 
         button.setAccessibilityLabel(description)
         button.setAccessibilityValue(
@@ -335,7 +339,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             row.action = #selector(openAccessibilitySettings)
         } else {
             row.title = isEnabled ? "Active — Mac Will Stay Awake" : "Inactive"
-            row.symbolName = isEnabled ? "checkmark.circle.fill" : "moon.zzz"
+            if isEnabled {
+                row.symbolName = "checkmark.circle.fill"
+            } else {
+                row.icon = StatusIcon.off.image()
+            }
             row.toolTip = nil
             row.isInteractive = false
             row.target = nil
@@ -612,7 +620,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func openAccessibilitySettings() {
         panel.close()
-        accessibility.openSettings()
+        if accessibility.needsManualGrant {
+            presentAccessibilityInstructions()
+        } else {
+            accessibility.openSettings()
+        }
+    }
+
+    private func presentAccessibilityInstructions() {
+        AppLog.log(.accessibility, "Showing how to grant Accessibility access in System Settings")
+        NSApp.activate(ignoringOtherApps: true)
+        if accessibility.makeInstructionsAlert().runModal() == .alertFirstButtonReturn {
+            accessibility.openSettings()
+        }
     }
 
     @objc private func quitApplication() {

@@ -13,6 +13,9 @@ SWIFT_FLAGS := -sdk "$(SDK_PATH)" \
 	-target "$(TARGET_ARCH)-apple-macosx26.0" \
 	-module-cache-path "$(BUILD_DIR)/ModuleCache"
 
+# "-" is an ad-hoc signature, which changes with every build.
+CODESIGN_IDENTITY ?= -
+
 .PHONY: build install
 
 build:
@@ -20,17 +23,21 @@ build:
 		*) echo "Unsupported architecture: $(TARGET_ARCH)" >&2; exit 1 ;; esac
 	mkdir -p "$(CONTENTS_DIR)/MacOS" "$(CONTENTS_DIR)/Resources" "$(ICONSET_DIR)"
 	cp Resources/Info.plist "$(CONTENTS_DIR)/Info.plist"
+	cp Resources/StatusIcon-*.svg "$(CONTENTS_DIR)/Resources/"
 	swiftc $(SWIFT_FLAGS) -framework AppKit \
 		Tools/generate-app-icon.swift -o "$(BUILD_DIR)/generate-app-icon"
-	"$(BUILD_DIR)/generate-app-icon" "$(ICONSET_DIR)"
+	"$(BUILD_DIR)/generate-app-icon" Resources/AppIcon.svg "$(ICONSET_DIR)"
 	iconutil --convert icns --output "$(CONTENTS_DIR)/Resources/AppIcon.icns" "$(ICONSET_DIR)"
 	swiftc $(SWIFT_FLAGS) -O -whole-module-optimization \
 		-framework AppKit -framework ApplicationServices \
 		-framework IOKit -framework ServiceManagement \
 		Sources/Idleless/*.swift -o "$(CONTENTS_DIR)/MacOS/Idleless"
-	codesign --force --sign - --identifier io.github.klevo.idleless "$(APP_DIR)"
+	codesign --force --timestamp=none --sign "$(CODESIGN_IDENTITY)" --identifier io.github.klevo.idleless "$(APP_DIR)"
 	@echo "Built $(APP_DIR)"
 
+# Sign with the keychain's first code-signing certificate, if it has one, so that macOS sees each
+# build as the same app and keeps its Accessibility access.
+install: CODESIGN_IDENTITY = $(or $(shell security find-identity -p codesigning -v | awk '/"/ { print $$2; exit }'),-)
 install: build
 	mkdir -p "$(INSTALL_DIR)"
 	ditto "$(APP_DIR)" "$(INSTALL_DIR)/Idleless.app"

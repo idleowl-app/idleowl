@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Midnight sun</title>
+  <defs>
+    <clipPath id="tile">
+      <path d="M383.4 100H640.6C722.2 100 763 100 806.9 113.9C854.9 131.3 892.7 169.1 910.1 217.1C924 261 924 301.8 924 383.4V640.6C924 722.2 924 763 910.1 806.9C892.7 854.9 854.9 892.7 806.9 910.1C763 924 722.2 924 640.6 924H383.4C301.8 924 261 924 217.1 910.1C169.1 892.7 131.3 854.9 113.9 806.9C100 763 100 722.2 100 640.6V383.4C100 301.8 100 261 113.9 217.1C131.3 169.1 169.1 131.3 217.1 113.9C261 100 301.8 100 383.4 100Z"/>
+    </clipPath>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#1c4a6b"/>
+      <stop offset="1" stop-color="#f3a56b"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#2a5470"/>
+      <stop offset="1" stop-color="#0c2133"/>
+    </linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#23567f"/>
+      <stop offset=".55" stop-color="#d98476"/>
+      <stop offset="1" stop-color="#ffc07a"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect x="100" y="100" width="824" height="824" fill="url(#ground)"/>
+    <rect x="100" y="100" width="824" height="548" fill="url(#sky)"/>
+    <circle cx="176" cy="341" r="34" fill="#fff3d2" fill-opacity="0.45"/>
+    <circle cx="288" cy="466" r="40" fill="#fff3d2" fill-opacity="0.62"/>
+    <circle cx="400" cy="541" r="46" fill="#fff3d2" fill-opacity="0.8"/>
+    <circle cx="512" cy="566" r="74" fill="#fff3d2" fill-opacity="1"/>
+    <circle cx="624" cy="541" r="46" fill="#fff3d2" fill-opacity="0.8"/>
+    <circle cx="736" cy="466" r="40" fill="#fff3d2" fill-opacity="0.62"/>
+    <circle cx="848" cy="341" r="34" fill="#fff3d2" fill-opacity="0.45"/>
+    <rect x="100" y="648" width="824" height="276" fill="url(#sea)"/>
+    <g fill="#ffe1ad">
+      <rect x="432" y="678" width="160" height="16" rx="8"/>
+      <rect x="456" y="722" width="112" height="16" rx="8" fill-opacity=".75"/>
+      <rect x="474" y="766" width="76" height="16" rx="8" fill-opacity=".5"/>
+      <rect x="490" y="810" width="44" height="16" rx="8" fill-opacity=".3"/>
+    </g>
+    <path d="M383.4 100H640.6C722.2 100 763 100 806.9 113.9C854.9 131.3 892.7 169.1 910.1 217.1C924 261 924 301.8 924 383.4V640.6C924 722.2 924 763 910.1 806.9C892.7 854.9 854.9 892.7 806.9 910.1C763 924 722.2 924 640.6 924H383.4C301.8 924 261 924 217.1 910.1C169.1 892.7 131.3 854.9 113.9 806.9C100 763 100 722.2 100 640.6V383.4C100 301.8 100 261 113.9 217.1C131.3 169.1 169.1 131.3 217.1 113.9C261 100 301.8 100 383.4 100Z" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="8"/>
+  </g>
+</svg>

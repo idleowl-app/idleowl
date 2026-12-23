@@ -217,8 +217,14 @@ final class PanelRowButton: NSControl {
         }
     }
 
+    /// Setting this replaces `icon` with the SF Symbol of that name.
     var symbolName: String? {
-        didSet { updateIcon() }
+        didSet { icon = Self.symbolImage(named: symbolName) }
+    }
+
+    /// A template image, tinted with the row's color.
+    var icon: NSImage? {
+        didSet { iconView.image = icon }
     }
 
     /// When false the row reads as a status line: no hover highlight and no action.
@@ -265,7 +271,8 @@ final class PanelRowButton: NSControl {
         setAccessibilityElement(true)
         setAccessibilityRole(.button)
         setAccessibilityLabel(title)
-        updateIcon()
+        icon = Self.symbolImage(named: symbolName)
+        iconView.image = icon
         updateColors()
     }
 
@@ -276,16 +283,13 @@ final class PanelRowButton: NSControl {
 
     private var isClickable: Bool { isInteractive && isEnabled }
 
-    private func updateIcon() {
-        guard let symbolName else {
-            iconView.image = nil
-            return
-        }
+    private static func symbolImage(named symbolName: String?) -> NSImage? {
+        guard let symbolName else { return nil }
         let configuration = NSImage.SymbolConfiguration(pointSize: 14, weight: .medium)
         let image = NSImage(systemSymbolName: symbolName, accessibilityDescription: nil)?
             .withSymbolConfiguration(configuration)
         image?.isTemplate = true
-        iconView.image = image
+        return image
     }
 
     private func updateColors() {
