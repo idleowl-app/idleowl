@@ -66,7 +66,7 @@ Launch at Login uses macOS's native login-item service. If macOS requires manual
 
 `make test` builds and runs the unit tests in `Tests/`.
 
-On every pull request and push to `main`, GitHub Actions builds the app and runs these tests on macOS 26 (Apple silicon and Intel) and macOS 27, and checks the workflows and shell scripts.
+On every pull request and push to `main`, GitHub Actions builds the app and runs these tests on macOS 26 (Apple silicon and Intel) and macOS 27, and checks the workflows and shell scripts. On pull requests from outside contributors, the run waits for the maintainer's approval.
 
 ## End-to-end tests
 
