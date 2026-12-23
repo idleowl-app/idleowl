@@ -96,9 +96,9 @@ The displays' brightness is simulated, as a VM has none to control. `script/e2e/
 The tests don't cover these:
 
 1. **Idle time:** leave the Mac alone for over five minutes. An app that marks you as away doesn't, and the pointer hasn't moved.
-2. **Real displays:** each dims and gets its exact brightness back, also on a volume or brightness key, and one unplugged while dimmed gets it back once reconnected. With several, each has a badge.
+2. **Real displays:** each dims and gets its exact brightness back, also on a volume or brightness key or a trackpad gesture, and one unplugged while dimmed gets it back once reconnected. With several, each has a badge.
 3. **Video and calls:** a video in Safari, Chrome, QuickTime Player or VLC, or a call in a browser, puts off dimming. The log names the app.
-4. **Accessibility access:** revoke it while Idleless is on. The owl turns orange within about five seconds.
+4. **Accessibility access:** turned on without it, Idleless asks for it. Revoked while Idleless is on, the owl turns orange within about five seconds.
 5. **VoiceOver and keyboard:** the owl offers a Show Settings action, and with keyboard navigation on, Tab reaches every control of the panel.
 6. **Launch at Login:** log out and in again. Idleless runs, and is off.
 7. **Sleep and wake** on macOS 27.0.0 or 27.0.1: the Dock restarts once for each wake.
