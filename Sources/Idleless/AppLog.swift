@@ -1,8 +1,8 @@
 import Foundation
 import os
 
-/// Appends timestamped lines to `~/Library/Logs/ZZZ/ZZZ.log` and mirrors them to
-/// the unified log (subsystem `local.zzz.menu-bar`). The file is trimmed in place
+/// Appends timestamped lines to `~/Library/Logs/Idleless/Idleless.log` and mirrors them to
+/// the unified log (subsystem `io.github.klevo.idleless`). The file is trimmed in place
 /// once it grows past `maximumFileSize`, keeping the most recent `retainedTailSize`.
 final class AppLog {
     enum Category: String {
@@ -20,7 +20,7 @@ final class AppLog {
     static let shared = AppLog(fileURL: DebugSupport.logFileURL)
     static let maximumFileSize = 2 * 1024 * 1024
     static let retainedTailSize = 1 * 1024 * 1024
-    static let subsystem = "local.zzz.menu-bar"
+    static let subsystem = "io.github.klevo.idleless"
 
     // make install prints this same path; keep the two in sync.
     let fileURL: URL
@@ -33,7 +33,7 @@ final class AppLog {
     init(fileURL: URL? = nil) {
         self.fileURL = fileURL ?? FileManager.default
             .homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Logs/ZZZ/ZZZ.log")
+            .appendingPathComponent("Library/Logs/Idleless/Idleless.log")
 
         formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")

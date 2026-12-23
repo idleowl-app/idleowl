@@ -16,7 +16,7 @@ private let iconFiles: [(name: String, pixels: Int)] = [
 
 guard let baseSymbol = NSImage(
     systemSymbolName: "moon.zzz",
-    accessibilityDescription: "ZZZ"
+    accessibilityDescription: "Idleless"
 ) else {
     fatalError("The moon.zzz SF Symbol is unavailable")
 }

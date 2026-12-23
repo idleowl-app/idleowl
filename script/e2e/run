@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# End-to-end test of ZZZ.app: real mouse and keyboard events, screenshots (and a screen recording,
+# End-to-end test of Idleless.app: real mouse and keyboard events, screenshots (and a screen recording,
 # with --record), and checks against the app's log, its settings and macOS's power assertions.
 #
 #   script/e2e/run [--no-build] [--record] [--load N] [scenario...]
@@ -18,7 +18,7 @@
 #
 # The machinery (the driver, which posts each event once the one before has arrived in the app,
 # the checks, the summary) is the macos-vm-e2e skill's kit, vendored in script/e2e/kit/ (edit it in
-# the skill, never here); config.sh says what it needs of ZZZ.
+# the skill, never here); config.sh says what it needs of Idleless.
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 source script/e2e/config.sh
@@ -32,20 +32,20 @@ db_name=settings.plist
 # output to $log. Its displays' brightness is simulated (the VM's has none to control), but in
 # no-brightness.
 start_app() {
-  local options=(ZZZ_SIMULATED_BRIGHTNESS=1)
+  local options=(IDLELESS_SIMULATED_BRIGHTNESS=1)
   case $scenario in
-  no-brightness) options=(ZZZ_SIMULATED_BRIGHTNESS=0) ;;
+  no-brightness) options=(IDLELESS_SIMULATED_BRIGHTNESS=0) ;;
   # Dims after 5 s without input (1 "minute"), and posts the keep-awake event after 20 (4).
   idle | activity)
-    options+=(ZZZ_SECONDS_PER_MINUTE=5)
+    options+=(IDLELESS_SECONDS_PER_MINUTE=5)
     defaults write "$dir/settings" displayDimmingEnabled -bool true
     defaults write "$dir/settings" displayDimmingDelayMinutes -int 1
     ;;
   esac
-  exec env ZZZ_DEBUG=1 ZZZ_TICKS="$ticks" ZZZ_STATE="$dir" "${options[@]}" "$app" "$@"
+  exec env IDLELESS_DEBUG=1 IDLELESS_TICKS="$ticks" IDLELESS_STATE="$dir" "${options[@]}" "$app" "$@"
 }
 
-# In place of the kit's, which waits for the app's window and clicks it: ZZZ has only its icon in
+# In place of the kit's, which waits for the app's window and clicks it: Idleless has only its icon in
 # the menu bar. Points are the screen's, and so are pictures (WX, WY, WW, WH).
 launch() {
   local started
@@ -88,7 +88,7 @@ icon_placed() {
   [[ "$(position_of "status item")" == "$before" ]]
 }
 # The icon is drawn by another of macOS's processes, which passes a click on it to the app without
-# the driver's tag. Nothing says it arrived, and posted again it would toggle ZZZ twice: it's posted
+# the driver's tag. Nothing says it arrived, and posted again it would toggle Idleless twice: it's posted
 # once, and what the app logs then says it came.
 click_icon() { icon_clicked click; }
 right_click_icon() { icon_clicked rightclick; }
@@ -104,21 +104,22 @@ open_panel() {
   log_mark
   right_click_icon
   check "the panel opened" wait_for 3 log_since "panel shown"
+  sleep 0.3 # it fades in, and a click before it has goes through it, to what's behind: that closes it
 }
 not_logged_since() { ! log_since "$1"; }
 # Whether the app holds its assertion against display sleep, as macOS has it.
 holds_assertion() {
-  pmset -g assertions | grep -F "pid $app_pid(" | grep -F "ZZZ mode is enabled" >/dev/null
+  pmset -g assertions | grep -F "pid $app_pid(" | grep -F "Idleless mode is enabled" >/dev/null
 }
 no_assertion() { ! holds_assertion; }
 setting_is() { [[ "$(defaults read "$dir/settings" "$1" 2>/dev/null)" == "$2" ]]; } # <key> <value>
-file_log_has() { grep -qF -- "$1" "$dir/ZZZ.log"; }
+file_log_has() { grep -qF -- "$1" "$dir/Idleless.log"; }
 
 # MARK: Scenarios
 
 scenario_launch() {
-  step "ZZZ starts off, with its defaults"
-  check "launched" log_has "[App] ZZZ "
+  step "Idleless starts off, with its defaults"
+  check "launched" log_has "[App] Idleless "
   check "default settings" log_has "dimming disabled, delay 10 min, dim brightness 30%"
   check "no assertion" no_assertion
   check "the log file has it too" wait_for 3 file_log_has "[Settings] Startup settings"
@@ -126,16 +127,16 @@ scenario_launch() {
 }
 
 scenario_toggle() {
-  step "a click on the icon turns ZZZ on"
+  step "a click on the icon turns Idleless on"
   log_mark
   click_icon
-  check "on" wait_for 3 log_since "[App] ZZZ turned on"
+  check "on" wait_for 3 log_since "[App] Idleless turned on"
   check "the display kept awake" wait_for 3 holds_assertion
   shot on
   step "and another turns it off"
   log_mark
   click_icon
-  check "off" wait_for 3 log_since "[App] ZZZ turned off"
+  check "off" wait_for 3 log_since "[App] Idleless turned off"
   check "the display let sleep" wait_for 3 no_assertion
 }
 
@@ -143,14 +144,13 @@ scenario_panel() {
   local x y w h
   step "a right click on the icon opens the panel, and another closes it"
   open_panel
-  sleep 0.3 # it fades in
   shot panel
   log_mark
   right_click_icon
   check "closed" wait_for 3 log_since "panel closed"
   check "and not opened again" not_logged_since "panel shown"
 
-  step "a click on the icon closes it, and doesn't toggle ZZZ"
+  step "a click on the icon closes it, and doesn't toggle Idleless"
   open_panel
   log_mark
   click_icon
@@ -173,17 +173,17 @@ scenario_panel() {
   drive session click $((x + w / 2)) $((y + h / 2))
   check "closed" wait_for 3 log_since "panel closed"
 
-  step "its switch turns ZZZ on and off"
+  step "its switch turns Idleless on and off"
   open_panel
   log_mark
-  click_control "Enable ZZZ"
-  check "on" wait_for 3 log_since "[App] ZZZ turned on"
+  click_control "Enable Idleless"
+  check "on" wait_for 3 log_since "[App] Idleless turned on"
   check "the display kept awake" wait_for 3 holds_assertion
   sleep 0.5 # the switch slides
   shot panel-on
   log_mark
-  click_control "Enable ZZZ"
-  check "off" wait_for 3 log_since "[App] ZZZ turned off"
+  click_control "Enable Idleless"
+  check "off" wait_for 3 log_since "[App] Idleless turned off"
   check "the panel stayed open" not_logged_since "panel closed"
 }
 
@@ -210,7 +210,7 @@ scenario_settings() {
   shot changed
 
   step "and they're kept"
-  click_control "Quit ZZZ"
+  click_control "Quit Idleless"
   check "quit" wait_for 5 app_exited
   check "in its settings" setting_is displayDimmingDelayMinutes 2
   launch
@@ -222,7 +222,7 @@ scenario_idle() {
   step "without input, the displays dim"
   log_mark
   click_icon
-  check "on" wait_for 3 log_since "[App] ZZZ turned on"
+  check "on" wait_for 3 log_since "[App] Idleless turned on"
   check "dimmed" wait_for 15 log_since "Dimmed 1 display(s) to 30%"
   check "from their brightness" log_since "simulated brightness 30%"
 
@@ -307,11 +307,11 @@ scenario_no_brightness() {
   sleep 1
   shot alert
   drive session key $KEY_RETURN
-  step "and ZZZ goes on"
+  step "and Idleless goes on"
   sleep 0.5
   log_mark
   click_icon
-  check "on" wait_for 3 log_since "[App] ZZZ turned on"
+  check "on" wait_for 3 log_since "[App] Idleless turned on"
 }
 
 scenario_quit() {
@@ -326,9 +326,9 @@ scenario_quit() {
   kill -0 "$app_pid" && osascript -l JavaScript -e "ObjC.import('AppKit');
     \$.NSRunningApplication.runningApplicationWithProcessIdentifier($app_pid).terminate" >/dev/null
   check "quit" wait_for 5 app_exited
-  check "restored" log_since "Restored brightness on 1 display(s) (ZZZ turned off)"
+  check "restored" log_since "Restored brightness on 1 display(s) (Idleless turned off)"
   check "no assertion" no_assertion
-  check "its last word" file_log_has "ZZZ terminated"
+  check "its last word" file_log_has "Idleless terminated"
 }
 
 KEY_SHIFT=56

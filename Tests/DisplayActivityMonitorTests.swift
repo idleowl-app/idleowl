@@ -9,7 +9,7 @@ private enum DisplayActivityMonitorTests {
         let legacyDisplayType = kIOPMAssertionTypeNoDisplaySleep as String
         let systemType = kIOPMAssertionTypePreventUserIdleSystemSleep as String
 
-        // ZZZ's own assertion is ignored.
+        // Idleless's own assertion is ignored.
         precondition(first([
             100: [assertion(type: displayType, level: kIOPMAssertionLevelOn)]
         ], excludingPID: ownPID) == nil)

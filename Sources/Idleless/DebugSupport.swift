@@ -2,31 +2,31 @@ import AppKit
 import CoreGraphics
 
 /// The app's side of the end-to-end test (`script/e2e/run`). Everything here is off unless
-/// `ZZZ_DEBUG=1`:
+/// `IDLELESS_DEBUG=1`:
 ///
-/// - `ZZZ_DEBUG=1` mirrors the log to stderr, each line starting with `[zzz]`, adds lines only the
+/// - `IDLELESS_DEBUG=1` mirrors the log to stderr, each line starting with `[idleless]`, adds lines only the
 ///   test needs (each input event, where the controls are), and logs every event the app takes.
-/// - `ZZZ_STATE=<folder>` keeps the settings (`settings.plist`) and log (`ZZZ.log`) there, so a
+/// - `IDLELESS_STATE=<folder>` keeps the settings (`settings.plist`) and log (`Idleless.log`) there, so a
 ///   test run never touches the real ones.
-/// - `ZZZ_TICKS=<file>` appends `tick N` to the file every 50 ms from the main thread, the test
+/// - `IDLELESS_TICKS=<file>` appends `tick N` to the file every 50 ms from the main thread, the test
 ///   driver's clock.
-/// - `ZZZ_SIMULATED_BRIGHTNESS=1` replaces the displays' brightness with a value in memory: a
+/// - `IDLELESS_SIMULATED_BRIGHTNESS=1` replaces the displays' brightness with a value in memory: a
 ///   virtual machine's display has none to control.
-/// - `ZZZ_SECONDS_PER_MINUTE=<n>` shortens the minutes of the keep-awake and dimming delays.
+/// - `IDLELESS_SECONDS_PER_MINUTE=<n>` shortens the minutes of the keep-awake and dimming delays.
 enum DebugSupport {
     private static let environment = ProcessInfo.processInfo.environment
 
-    static let isEnabled = environment["ZZZ_DEBUG"] == "1"
-    static let simulatesBrightness = isEnabled && environment["ZZZ_SIMULATED_BRIGHTNESS"] == "1"
+    static let isEnabled = environment["IDLELESS_DEBUG"] == "1"
+    static let simulatesBrightness = isEnabled && environment["IDLELESS_SIMULATED_BRIGHTNESS"] == "1"
 
     static let secondsPerMinute: TimeInterval = isEnabled
-        ? environment["ZZZ_SECONDS_PER_MINUTE"].flatMap(TimeInterval.init) ?? 60
+        ? environment["IDLELESS_SECONDS_PER_MINUTE"].flatMap(TimeInterval.init) ?? 60
         : 60
 
     private static let stateFolder: URL? = isEnabled
-        ? environment["ZZZ_STATE"].map { URL(fileURLWithPath: $0, isDirectory: true) }
+        ? environment["IDLELESS_STATE"].map { URL(fileURLWithPath: $0, isDirectory: true) }
         : nil
-    static let logFileURL = stateFolder?.appendingPathComponent("ZZZ.log")
+    static let logFileURL = stateFolder?.appendingPathComponent("Idleless.log")
     static let defaults: UserDefaults = stateFolder
         .flatMap { UserDefaults(suiteName: $0.appendingPathComponent("settings").path) } ?? .standard
 
@@ -34,7 +34,7 @@ enum DebugSupport {
 
     static func log(_ message: @autoclosure () -> String) {
         guard isEnabled else { return }
-        FileHandle.standardError.write(Data("[zzz] \(message())\n".utf8))
+        FileHandle.standardError.write(Data("[idleless] \(message())\n".utf8))
     }
 
     /// Logs the center of `rect` (in AppKit's screen coordinates) as the driver takes points: from
@@ -64,7 +64,7 @@ enum DebugSupport {
     static func start(statusItem: NSStatusItem) {
         guard isEnabled, ticker == nil else { return }
         var ticks: FileHandle?
-        if let path = environment["ZZZ_TICKS"] {
+        if let path = environment["IDLELESS_TICKS"] {
             if !FileManager.default.fileExists(atPath: path) {
                 FileManager.default.createFile(atPath: path, contents: nil)
             }

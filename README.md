@@ -1,6 +1,6 @@
-# ZZZ
+# Idleless
 
-ZZZ is a native, menu-bar-only macOS app. While enabled, it prevents idle display sleep and posts a stationary mouse-move event after four minutes without input, so apps that watch for idle time keep seeing activity. The pointer does not visibly move.
+Idleless is a native, menu-bar-only macOS app. While enabled, it prevents idle display sleep and posts a stationary mouse-move event after four minutes without input, so apps that watch for idle time keep seeing activity. The pointer does not visibly move.
 
 It requires macOS 26 or newer and has no external dependencies.
 
@@ -12,34 +12,34 @@ Run:
 make install
 ```
 
-This compiles and ad-hoc signs `.build/ZZZ.app`, then copies it to `~/Applications/ZZZ.app`. To build without installing, run `make` or `make build`. To install elsewhere, use `make install INSTALL_DIR="/path/to/Applications"`.
+This compiles and ad-hoc signs `.build/Idleless.app`, then copies it to `~/Applications/Idleless.app`. To build without installing, run `make` or `make build`. To install elsewhere, use `make install INSTALL_DIR="/path/to/Applications"`.
 
-On first activation, macOS asks for Accessibility access. Enable ZZZ under **System Settings → Privacy & Security → Accessibility**. If permission is missing or later revoked, the menu-bar icon turns orange and the right-click menu reports it.
+On first activation, macOS asks for Accessibility access. Enable Idleless under **System Settings → Privacy & Security → Accessibility**. If permission is missing or later revoked, the menu-bar icon turns orange and the right-click menu reports it.
 
 ## Controls
 
-- Left-click the menu-bar icon to turn ZZZ on or off.
-- Right-click it to turn ZZZ on or off from the menu, configure display dimming, manage Launch at Login, open Accessibility settings when needed, or quit.
+- Left-click the menu-bar icon to turn Idleless on or off.
+- Right-click it to turn Idleless on or off from the menu, configure display dimming, manage Launch at Login, open Accessibility settings when needed, or quit.
 - While the panel is open, left-click or right-click the icon again to close it.
-- ZZZ always starts off, including when launched at login.
+- Idleless always starts off, including when launched at login.
 
-On macOS 27.0.0 and 27.0.1, ZZZ runs `/usr/bin/killall Dock` once after each system wake to work around Spaces keyboard shortcuts no longer responding after sleep. This works whenever ZZZ is running, even while its keep-awake mode is off. It does not run on display-only wakes or on other macOS versions, including 27.0.2 and 27.1.
+On macOS 27.0.0 and 27.0.1, Idleless runs `/usr/bin/killall Dock` once after each system wake to work around Spaces keyboard shortcuts no longer responding after sleep. This works whenever Idleless is running, even while its keep-awake mode is off. It does not run on display-only wakes or on other macOS versions, including 27.0.2 and 27.1.
 
-Display dimming is off by default and only runs automatically while ZZZ is on (the eye icon). Its timer uses the delay selected in “Dim After” (10 minutes by default). When the timer expires, ZZZ remembers each controllable display's brightness and dims it to the configured level (30% by default). Keyboard, mouse, trackpad, or scroll input restores the remembered brightness, as does turning ZZZ off or quitting.
+Display dimming is off by default and only runs automatically while Idleless is on (the eye icon). Its timer uses the delay selected in “Dim After” (10 minutes by default). When the timer expires, Idleless remembers each controllable display's brightness and dims it to the configured level (30% by default). Keyboard, mouse, trackpad, or scroll input restores the remembered brightness, as does turning Idleless off or quitting.
 
-ZZZ also honors display-sleep assertions held by other applications, the same signal macOS uses to keep the screen on. It therefore does not dim during video playback—including non-fullscreen browser video—or calls in Safari, Chrome, QuickTime Player, VLC, and other apps that tell macOS their display content must remain visible. Both the current `PreventUserIdleDisplaySleep` assertion type and the legacy `NoDisplaySleepAssertion` alias that Chrome and VLC still request are recognized. If such an activity begins while the displays are dimmed, ZZZ restores their brightness; after the activity ends, the full dimming delay starts again. MediaRemote's Now Playing state is not used: on current macOS it is unavailable to third-party apps and reports nothing even during playback.
+Idleless also honors display-sleep assertions held by other applications, the same signal macOS uses to keep the screen on. It therefore does not dim during video playback—including non-fullscreen browser video—or calls in Safari, Chrome, QuickTime Player, VLC, and other apps that tell macOS their display content must remain visible. Both the current `PreventUserIdleDisplaySleep` assertion type and the legacy `NoDisplaySleepAssertion` alias that Chrome and VLC still request are recognized. If such an activity begins while the displays are dimmed, Idleless restores their brightness; after the activity ends, the full dimming delay starts again. MediaRemote's Now Playing state is not used: on current macOS it is unavailable to third-party apps and reports nothing even during playback.
 
-While displays are dimmed, ZZZ totals the visible numeric badges on application icons in the Dock. If the total is greater than zero, an extra-large, click-through Dock-style badge appears on each dimmed display and jumps to a random position about every five seconds. The total refreshes while dimmed and the overlay disappears when the badges clear or genuine input restores brightness. Badges such as `99+` are shown as a minimum total (for example, `100+` after adding another badge); nonnumeric custom badge labels are ignored.
+While displays are dimmed, Idleless totals the visible numeric badges on application icons in the Dock. If the total is greater than zero, an extra-large, click-through Dock-style badge appears on each dimmed display and jumps to a random position about every five seconds. The total refreshes while dimmed and the overlay disappears when the badges clear or genuine input restores brightness. Badges such as `99+` are shown as a minimum total (for example, `100+` after adding another badge); nonnumeric custom badge labels are ignored.
 
-ZZZ's stationary keep-awake mouse event does not restore the brightness or restart the dimming timer. Each generated event carries a private marker that the input monitor recognizes and ignores. While keep-awake events are active, dimming also uses ZZZ's own idle clock instead of the macOS system idle clock, because macOS treats generated input as activity. Only genuine user input resets that internal clock and restores the remembered brightness.
+Idleless's stationary keep-awake mouse event does not restore the brightness or restart the dimming timer. Each generated event carries a private marker that the input monitor recognizes and ignores. While keep-awake events are active, dimming also uses Idleless's own idle clock instead of the macOS system idle clock, because macOS treats generated input as activity. Only genuine user input resets that internal clock and restores the remembered brightness.
 
-“Preview Dimming” enters the dimmed state after 1.5 seconds without input, regardless of the timer, dimming toggle, or ZZZ state.
+“Preview Dimming” enters the dimmed state after 1.5 seconds without input, regardless of the timer, dimming toggle, or Idleless state.
 
 ## Logging
 
-ZZZ writes a timestamped log of what it does and the events it responds to: launch and quit, turning on or off, the display-sleep assertion, Accessibility access changes, each stationary keep-awake mouse event, genuine input that ends an idle period, display activity that suspends dimming (with the owning app and assertion), dimming and brightness restoration per display, badge overlay changes, and every settings change. `make install` prints the log location.
+Idleless writes a timestamped log of what it does and the events it responds to: launch and quit, turning on or off, the display-sleep assertion, Accessibility access changes, each stationary keep-awake mouse event, genuine input that ends an idle period, display activity that suspends dimming (with the owning app and assertion), dimming and brightness restoration per display, badge overlay changes, and every settings change. `make install` prints the log location.
 
-The log lives at `~/Library/Logs/ZZZ/ZZZ.log`. Follow it with `tail -f ~/Library/Logs/ZZZ/ZZZ.log`. When the file grows past 2 MB it is trimmed in place to its most recent 1 MB, with a marker line noting how much was dropped. Entries are also mirrored to the unified log under the `local.zzz.menu-bar` subsystem, so `log stream --predicate 'subsystem == "local.zzz.menu-bar"'` works too.
+The log lives at `~/Library/Logs/Idleless/Idleless.log`. Follow it with `tail -f ~/Library/Logs/Idleless/Idleless.log`. When the file grows past 2 MB it is trimmed in place to its most recent 1 MB, with a marker line noting how much was dropped. Entries are also mirrored to the unified log under the `io.github.klevo.idleless` subsystem, so `log stream --predicate 'subsystem == "io.github.klevo.idleless"'` works too.
 
 Launch at Login uses macOS's native login-item service. If macOS requires manual approval, the menu shows that state and opens the Login Items settings page.
 
@@ -54,34 +54,36 @@ script/vm/e2e panel settings    # only these; the scenarios= line of script/e2e/
 script/vm/e2e --no-build idle   # with the app already built
 ```
 
-Each scenario launches ZZZ on new settings and a log of its own. The display's brightness is simulated, because a virtual machine's display has none to control, and the idle scenarios shorten a minute to five seconds. The machinery in `script/e2e/kit/` is shared with other projects and copied from the `macos-vm-e2e` skill; don't edit it here.
+Each scenario launches Idleless on new settings and a log of its own. The display's brightness is simulated, because a virtual machine's display has none to control, and the idle scenarios shorten a minute to five seconds. The machinery in `script/e2e/kit/` is shared with other projects and copied from the `macos-vm-e2e` skill; don't edit it here.
 
 The suite doesn't cover real display brightness, more than one display, missing Accessibility access (the app has Terminal's in the VM), Launch at Login, sleep and wake, or how other apps react to the keep-awake events. Check those by hand.
 
 ## Manual verification
 
 1. Left-click the icon and confirm it changes from a moon to a filled eye.
-2. Run `pmset -g assertions` and confirm `ZZZ mode is enabled` appears only while ZZZ is on.
+2. Run `pmset -g assertions` and confirm `Idleless mode is enabled` appears only while Idleless is on.
 3. Grant Accessibility access, leave the Mac untouched for longer than five minutes, and confirm that an app that marks you as away when idle doesn't, and that the pointer hasn't moved.
 4. Move or type normally and confirm no synthetic event is posted until another four minutes of system input inactivity.
-5. Revoke Accessibility access while ZZZ is on and confirm the orange icon and warning status appear within five seconds.
-6. Disable and quit ZZZ, checking that its assertion disappears immediately.
-7. Toggle Launch at Login, verify its state in System Settings, then log out and back in. ZZZ should launch in the off state.
-8. Enable display dimming with a short delay and verify that it only dims while ZZZ is on, genuine input restores the exact prior brightness, and ZZZ's periodic stationary mouse event does not restore it.
+5. Revoke Accessibility access while Idleless is on and confirm the orange icon and warning status appear within five seconds.
+6. Disable and quit Idleless, checking that its assertion disappears immediately.
+7. Toggle Launch at Login, verify its state in System Settings, then log out and back in. Idleless should launch in the off state.
+8. Enable display dimming with a short delay and verify that it only dims while Idleless is on, genuine input restores the exact prior brightness, and Idleless's periodic stationary mouse event does not restore it.
 9. Change “Dim After” and verify dimming follows the selected delay.
 10. With numeric Dock badges present, preview dimming and verify the total appears as an extra-large red badge on every display, jumps between random positions about every five seconds, updates when badge values change, never intercepts clicks, and disappears on input or when the total reaches zero.
-11. Play a non-fullscreen video in Safari and Chrome, in QuickTime Player, and in VLC, and join a browser-based video call. For each, leave the computer untouched past the dimming delay and confirm ZZZ does not dim and the log reports `Display activity began` naming the app. Stop playback or leave the call and confirm the log reports `Display activity ended` and the full delay elapses before dimming resumes.
-12. Run `make install`, confirm it prints the log path, and confirm `~/Library/Logs/ZZZ/ZZZ.log` records launch, on/off, dimming, and restore events.
-13. On macOS 27.0.0 or 27.0.1, leave ZZZ running with keep-awake mode off, put the Mac to sleep, and wake it. Confirm Dock restarts once, Spaces keyboard shortcuts work, and the log records one `System woke; running killall Dock` entry and its exit status. Repeat for a second sleep/wake cycle. Display-only wakes and other macOS versions should not restart Dock.
-14. Right-click the icon to open the panel, then right-click it again and confirm the panel closes. Reopen it and left-click the icon; confirm the panel closes and ZZZ stays in its current on/off state.
+11. Play a non-fullscreen video in Safari and Chrome, in QuickTime Player, and in VLC, and join a browser-based video call. For each, leave the computer untouched past the dimming delay and confirm Idleless does not dim and the log reports `Display activity began` naming the app. Stop playback or leave the call and confirm the log reports `Display activity ended` and the full delay elapses before dimming resumes.
+12. Run `make install`, confirm it prints the log path, and confirm `~/Library/Logs/Idleless/Idleless.log` records launch, on/off, dimming, and restore events.
+13. On macOS 27.0.0 or 27.0.1, leave Idleless running with keep-awake mode off, put the Mac to sleep, and wake it. Confirm Dock restarts once, Spaces keyboard shortcuts work, and the log records one `System woke; running killall Dock` entry and its exit status. Repeat for a second sleep/wake cycle. Display-only wakes and other macOS versions should not restart Dock.
+14. Right-click the icon to open the panel, then right-click it again and confirm the panel closes. Reopen it and left-click the icon; confirm the panel closes and Idleless stays in its current on/off state.
 
 The first implementation intentionally uses a same-coordinate mouse event. If a future macOS version ignores that event, the event routine in `ActivityController` is the isolated place to add a one-pixel out-and-back fallback.
+
+# License
+
+[MIT](LICENSE)
 
 # To-dos
 
 - [ ] See if it can be made more generic. The "prevent idle" interval should be configurable.
 - [ ] Remove the `killAll` functionality - it's not related to the purpose of this app.
-- [ ] Rename to `DimAwake`, `Dimnap`, `ActiveNap` or let the agent suggest something better?
-- [ ] MIT license
 - [ ] "About" menu item, that display the version and license info. Version is kept in a VERSION file and increment every time the agent starts to work on a new feature.
 - [ ] HomeBrew repo and install instructions for that - shallow clone, compile from master and/or latest release tag?

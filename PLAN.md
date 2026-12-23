@@ -1,13 +1,13 @@
-# Native ZZZ macOS Menu-Bar App
+# Native Idleless macOS Menu-Bar App
 
 ## Summary
 
-Replace `bin/zzz` with a lightweight native Swift/AppKit application. It will live only in the macOS menu bar, prevent display sleep, and keep the Mac from appearing idle to other apps without visibly moving the cursor.
+Replace the original shell script with a lightweight native Swift/AppKit application. It will live only in the macOS menu bar, prevent display sleep, and keep the Mac from appearing idle to other apps without visibly moving the cursor.
 
 ## Implementation
 
 - Create a menu-bar-only `.app` using `NSStatusItem` and `LSUIElement`, with no Dock icon or main window.
-- Left-click toggles ZZZ mode:
+- Left-click toggles Idleless mode:
   - Off: neutral sleep icon.
   - On: highlighted/filled awake icon.
 - Right-click opens a small menu containing status, “Launch at Login,” and Quit.
@@ -33,7 +33,7 @@ Replace `bin/zzz` with a lightweight native Swift/AppKit application. It will li
 ## Assumptions
 
 - Minimum deployment target is macOS 26 or newer.
-- ZZZ starts disabled after launch, including login launch.
+- Idleless starts disabled after launch, including login launch.
 - Accessibility permission is acceptable; avoiding visible pointer movement is the priority.
 - The first implementation will empirically verify that a same-coordinate event resets the system idle time. If macOS ignores it, the fallback is the existing imperceptible one-pixel out-and-back movement.
-- The app is for local use only and will use ad-hoc signing rather than Developer ID signing or notarization.
+- The app is built from source and will use ad-hoc signing rather than Developer ID signing or notarization.

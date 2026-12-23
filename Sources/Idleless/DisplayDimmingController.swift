@@ -71,7 +71,7 @@ final class DisplayDimmingController {
 
     func setNoSleepActive(_ active: Bool) {
         isNoSleepActive = active
-        if !active { restore(reason: "ZZZ turned off") }
+        if !active { restore(reason: "Idleless turned off") }
     }
 
     func evaluate(idleSeconds: TimeInterval) {

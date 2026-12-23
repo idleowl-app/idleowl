@@ -5,17 +5,17 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleDisplayName</key>
-    <string>ZZZ</string>
+    <string>Idleless</string>
     <key>CFBundleExecutable</key>
-    <string>ZZZ</string>
+    <string>Idleless</string>
     <key>CFBundleIdentifier</key>
-    <string>local.zzz.menu-bar</string>
+    <string>io.github.klevo.idleless</string>
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>ZZZ</string>
+    <string>Idleless</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
@@ -27,6 +27,6 @@
     <key>LSUIElement</key>
     <true/>
     <key>NSHumanReadableCopyright</key>
-    <string>Local use</string>
+    <string>Copyright © 2026 Robert Starsi. MIT License.</string>
 </dict>
 </plist>

@@ -56,7 +56,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSWorkspace.shared.notificationCenter.removeObserver(self)
         disable()
         activity.stopObservingUserActivity()
-        AppLog.log(.app, "ZZZ terminated")
+        AppLog.log(.app, "Idleless terminated")
         AppLog.shared.flush()
     }
 
@@ -100,7 +100,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
         let build = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
         let process = ProcessInfo.processInfo
-        AppLog.log(.app, "ZZZ \(version) (\(build)) launched as pid \(process.processIdentifier) "
+        AppLog.log(.app, "Idleless \(version) (\(build)) launched as pid \(process.processIdentifier) "
             + "on macOS \(process.operatingSystemVersionString); "
             + "log file: \(AppLog.shared.fileURL.path)")
         AppLog.log(.settings, "Startup settings: \(displayDimming.settingsSummary); "
@@ -129,7 +129,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         button.action = #selector(statusItemClicked(_:))
         button.sendAction(on: [.leftMouseDown, .rightMouseDown])
         button.imagePosition = .imageOnly
-        button.setAccessibilityLabel("ZZZ")
+        button.setAccessibilityLabel("Idleless")
     }
 
     @objc private func statusItemClicked(_ sender: NSStatusBarButton) {
@@ -143,7 +143,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             AppLog.log(.app, "Menu-bar icon right-clicked; showing panel")
             presentPanel()
         } else {
-            AppLog.log(.app, "Menu-bar icon left-clicked; toggling ZZZ")
+            AppLog.log(.app, "Menu-bar icon left-clicked; toggling Idleless")
             toggle()
         }
     }
@@ -160,13 +160,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         do {
             try powerAssertion.enable()
         } catch {
-            AppLog.log(.app, "ZZZ could not turn on: \(error.localizedDescription)")
-            presentError(title: "ZZZ Could Not Start", message: error.localizedDescription)
+            AppLog.log(.app, "Idleless could not turn on: \(error.localizedDescription)")
+            presentError(title: "Idleless Could Not Start", message: error.localizedDescription)
             return
         }
 
         isEnabled = true
-        AppLog.log(.app, "ZZZ turned on (\(displayDimming.settingsSummary))")
+        AppLog.log(.app, "Idleless turned on (\(displayDimming.settingsSummary))")
         displayDimming.setNoSleepActive(true)
         activity.start()
         updateStatusItem()
@@ -183,7 +183,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         activity.stop()
         powerAssertion.disable()
         isEnabled = false
-        AppLog.log(.app, "ZZZ turned off")
+        AppLog.log(.app, "Idleless turned off")
         updateStatusItem()
     }
 
@@ -191,18 +191,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let button = statusItem.button else { return }
 
         let symbolName = isEnabled ? "eye.fill" : "moon.zzz"
-        let description = isEnabled ? "ZZZ is on" : "ZZZ is off"
+        let description = isEnabled ? "Idleless is on" : "Idleless is off"
         button.image = NSImage(systemSymbolName: symbolName, accessibilityDescription: description)
         button.image?.isTemplate = true
 
         if isEnabled && !accessibility.isTrusted {
-            button.toolTip = "ZZZ: On — Accessibility access needed"
+            button.toolTip = "Idleless: On — Accessibility access needed"
             button.contentTintColor = .systemOrange
         } else if isEnabled {
-            button.toolTip = "ZZZ: On"
+            button.toolTip = "Idleless: On"
             button.contentTintColor = nil
         } else {
-            button.toolTip = "ZZZ: Off"
+            button.toolTip = "Idleless: Off"
             button.contentTintColor = nil
         }
 
@@ -306,7 +306,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         builder.addSeparator()
         builder.add(PanelRowButton(
-            title: "Quit ZZZ",
+            title: "Quit Idleless",
             symbolName: "power",
             target: self,
             action: #selector(quitApplication)
@@ -346,7 +346,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func makeHeader() -> (NSView, NSSwitch) {
         let header = NSView(frame: NSRect(x: 0, y: 0, width: PanelLayout.width, height: 48))
 
-        let title = NSTextField(labelWithString: "ZZZ")
+        let title = NSTextField(labelWithString: "Idleless")
         title.font = .systemFont(ofSize: 18, weight: .semibold)
         title.textColor = .labelColor
         title.frame = NSRect(
@@ -366,7 +366,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             x: PanelLayout.width - PanelLayout.horizontalInset - enabledSwitch.frame.width,
             y: (header.frame.height - enabledSwitch.frame.height) / 2
         )
-        enabledSwitch.setAccessibilityLabel("Enable ZZZ")
+        enabledSwitch.setAccessibilityLabel("Enable Idleless")
 
         header.addSubview(title)
         header.addSubview(enabledSwitch)
@@ -562,7 +562,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         displayDimming.preview { [weak self] in
             self?.presentError(
                 title: "Display Dimming Unavailable",
-                message: "ZZZ could not control the brightness of any connected display. Some external displays do not expose brightness control to macOS."
+                message: "Idleless could not control the brightness of any connected display. Some external displays do not expose brightness control to macOS."
             )
         }
     }

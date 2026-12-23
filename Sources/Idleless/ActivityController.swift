@@ -124,7 +124,7 @@ final class ActivityController {
 
     private func checkActivityWhileInactive() {
         // The event monitor cannot see keyboard input before Accessibility is
-        // granted. While ZZZ is off there are no synthetic events, so polling
+        // granted. While Idleless is off there are no synthetic events, so polling
         // fills that gap for Preview Dimming without creating false wakes.
         guard timer == nil, !AXIsProcessTrusted() else { return }
 

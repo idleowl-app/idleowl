@@ -1,12 +1,12 @@
 .DEFAULT_GOAL := build
 
 BUILD_DIR := .build
-APP_DIR := $(BUILD_DIR)/ZZZ.app
+APP_DIR := $(BUILD_DIR)/Idleless.app
 CONTENTS_DIR := $(APP_DIR)/Contents
 ICONSET_DIR := $(BUILD_DIR)/AppIcon.iconset
 INSTALL_DIR ?= $(HOME)/Applications
-# Must match AppLog.fileURL in Sources/ZZZ/AppLog.swift.
-LOG_FILE := $(HOME)/Library/Logs/ZZZ/ZZZ.log
+# Must match AppLog.fileURL in Sources/Idleless/AppLog.swift.
+LOG_FILE := $(HOME)/Library/Logs/Idleless/Idleless.log
 SDK_PATH := $(shell xcrun --sdk macosx --show-sdk-path)
 TARGET_ARCH := $(shell uname -m)
 SWIFT_FLAGS := -sdk "$(SDK_PATH)" \
@@ -27,14 +27,14 @@ build:
 	swiftc $(SWIFT_FLAGS) -O -whole-module-optimization \
 		-framework AppKit -framework ApplicationServices \
 		-framework IOKit -framework ServiceManagement \
-		Sources/ZZZ/*.swift -o "$(CONTENTS_DIR)/MacOS/ZZZ"
-	codesign --force --sign - --identifier local.zzz.menu-bar "$(APP_DIR)"
+		Sources/Idleless/*.swift -o "$(CONTENTS_DIR)/MacOS/Idleless"
+	codesign --force --sign - --identifier io.github.klevo.idleless "$(APP_DIR)"
 	@echo "Built $(APP_DIR)"
 
 install: build
 	mkdir -p "$(INSTALL_DIR)"
-	ditto "$(APP_DIR)" "$(INSTALL_DIR)/ZZZ.app"
-	@echo "Installed $(INSTALL_DIR)/ZZZ.app"
-	@echo "Open it with: open '$(INSTALL_DIR)/ZZZ.app'"
+	ditto "$(APP_DIR)" "$(INSTALL_DIR)/Idleless.app"
+	@echo "Installed $(INSTALL_DIR)/Idleless.app"
+	@echo "Open it with: open '$(INSTALL_DIR)/Idleless.app'"
 	@echo "Log file: $(LOG_FILE)"
 	@echo "Follow it with: tail -f '$(LOG_FILE)'"
