@@ -65,6 +65,7 @@ The first implementation intentionally uses a same-coordinate mouse event. If a 
 # To-dos
 
 - [ ] See if it can be made more generic.
+- [ ] Remove the `killAll` functionality - it's not related to the purpose of this app.
 - [ ] Rename to `DimAwake`, `Dimnap`, `ActiveNap` or let the agent suggest something better?
 - [ ] MIT license
 - [ ] "About" menu item, that display the version and license info. Version is kept in a VERSION file and increment every time the agent starts to work on a new feature.
