@@ -62,11 +62,11 @@ While the displays are dimmed, each shows the total of the numbers on the Dock's
 
 ## Log
 
-Idleless logs what it does, and why, to `~/Library/Logs/Idleless/Idleless.log`, including the names of apps that keep the displays on. Past 2 MB, only the latest 1 MB is kept. The same lines go to the unified log:
+Idleless logs what it does, and why, to macOS's unified log, including the names of apps that keep the displays on. Follow it live, or look back; macOS decides how long it keeps the lines:
 
 ```sh
-tail -f ~/Library/Logs/Idleless/Idleless.log
-log stream --level info --predicate 'subsystem == "io.github.klevo.idleless"'
+log stream --predicate 'subsystem == "io.github.klevo.idleless"'
+log show --last 1d --predicate 'subsystem == "io.github.klevo.idleless"'
 ```
 
 ## Development

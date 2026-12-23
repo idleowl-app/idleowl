@@ -6,8 +6,6 @@ CONTENTS_DIR := $(APP_DIR)/Contents
 ICONSET_DIR := $(BUILD_DIR)/AppIcon.iconset
 TESTS := $(patsubst Tests/%.swift,test-%,$(wildcard Tests/*Tests.swift))
 INSTALL_DIR ?= $(HOME)/Applications
-# Must match AppLog.fileURL in Sources/Idleless/AppLog.swift.
-LOG_FILE := $(HOME)/Library/Logs/Idleless/Idleless.log
 SDK_PATH := $(shell xcrun --sdk macosx --show-sdk-path)
 TARGET_ARCH := $(shell uname -m)
 SWIFT_FLAGS := -sdk "$(SDK_PATH)" \
@@ -42,8 +40,7 @@ build:
 	@echo "Built $(APP_DIR)"
 
 # Each test is a program of its own, built with the app's sources in place of its main.swift. Its log
-# goes to a folder in .build instead of the real one, and is shown if it fails. `make -j4 test` runs
-# them side by side.
+# is shown if it fails. `make -j4 test` runs them side by side.
 test: $(TESTS)
 
 $(TESTS): test-%:
@@ -52,7 +49,7 @@ $(TESTS): test-%:
 	swiftc $(SWIFT_FLAGS) $(FRAMEWORKS) \
 		$(filter-out %/main.swift,$(wildcard Sources/Idleless/*.swift)) Tests/$*.swift \
 		-o "$(BUILD_DIR)/tests/$*/$*"
-	@cd "$(BUILD_DIR)/tests/$*" && { IDLELESS_DEBUG=1 IDLELESS_STATE=. ./$* 2>log.txt \
+	@cd "$(BUILD_DIR)/tests/$*" && { IDLELESS_DEBUG=1 ./$* 2>log.txt \
 		|| { cat log.txt >&2; exit 1; }; }
 
 # Sign with the keychain's first code-signing certificate, if it has one, so that macOS sees each
@@ -64,5 +61,4 @@ install: build
 	ditto "$(APP_DIR)" "$(INSTALL_DIR)/Idleless.app"
 	@echo "Installed $(INSTALL_DIR)/Idleless.app"
 	@echo "Open it with: open '$(INSTALL_DIR)/Idleless.app'"
-	@echo "Log file: $(LOG_FILE)"
-	@echo "Follow it with: tail -f '$(LOG_FILE)'"
+	@echo "Follow its log with: log stream --predicate 'subsystem == \"io.github.klevo.idleless\"'"

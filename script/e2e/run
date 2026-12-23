@@ -12,7 +12,7 @@
 #
 # Normally run in the macos-dev VM by script/vm/e2e. Needs Accessibility + Screen Recording
 # permission for the terminal (ffmpeg too, for --record); the app, started by the terminal, has its
-# Accessibility access. Your own settings and log aren't touched. Don't use the mouse or keyboard
+# Accessibility access. Your own settings aren't touched. Don't use the mouse or keyboard
 # while it runs. Output goes to target/e2e/<timestamp>/, each scenario's settings and logs in a
 # folder of its own (01-launch/).
 #
@@ -113,7 +113,12 @@ holds_assertion() {
 }
 no_assertion() { ! holds_assertion; }
 setting_is() { [[ "$(defaults read "$dir/settings" "$1" 2>/dev/null)" == "$2" ]]; } # <key> <value>
-file_log_has() { grep -qF -- "$1" "$dir/Idleless.log"; }
+# Whether macOS's unified log has a line of this app's, kept for later (log show leaves out the rest).
+unified_log_has() { # <category> <text>
+  /usr/bin/log show --last 2m --style compact \
+    --predicate "subsystem == \"io.github.klevo.idleless\" AND processID == $app_pid" |
+    grep -F -- "io.github.klevo.idleless:$1] " | grep -F -- "$2" >/dev/null
+}
 
 # MARK: Scenarios
 
@@ -123,7 +128,7 @@ scenario_launch() {
   check "default settings" log_has "dimming disabled, delay 10 min, dim brightness 30%"
   check "the keep-awake interval's too" log_has "keep-awake interval 4 min"
   check "no assertion" no_assertion
-  check "the log file has it too" wait_for 3 file_log_has "[Settings] Startup settings"
+  check "macOS's log has it too" wait_for 10 unified_log_has Settings "Startup settings"
   shot launched
 }
 
@@ -345,7 +350,7 @@ scenario_quit() {
   check "quit" wait_for 5 app_exited
   check "restored" log_since "Restored brightness on 1 display(s) (Idleless turned off)"
   check "no assertion" no_assertion
-  check "its last word" file_log_has "Idleless terminated"
+  check "its last word" wait_for 10 unified_log_has App "Idleless terminated"
 
   step "and so does kill"
   launch

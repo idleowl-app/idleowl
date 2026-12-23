@@ -42,7 +42,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         disable()
         AppLog.log(.app, "Idleless terminated")
-        AppLog.shared.flush()
     }
 
     private func connectControllers() {
@@ -84,8 +83,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let build = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
         let process = ProcessInfo.processInfo
         AppLog.log(.app, "Idleless \(version) (\(build)) launched as pid \(process.processIdentifier) "
-            + "on macOS \(process.operatingSystemVersionString); "
-            + "log file: \(AppLog.shared.fileURL.path)")
+            + "on macOS \(process.operatingSystemVersionString)")
         AppLog.log(.settings, "Startup settings: \(displayDimming.settingsSummary); "
             + "keep-awake interval \(activity.intervalMinutes) min; "
             + "Launch at Login: \(Self.describe(loginItemStatus: SMAppService.mainApp.status))")
