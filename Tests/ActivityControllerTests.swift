@@ -25,8 +25,23 @@ private enum ActivityControllerTests {
         }
     }
 
+    /// Settings of its own, only in memory: nothing is left behind.
+    private static func settings(intervalMinutes: Int? = nil) -> UserDefaults {
+        let defaults = UserDefaults(suiteName: "idleless-tests-\(UUID().uuidString)")!
+        choose(intervalMinutes, in: defaults)
+        return defaults
+    }
+
+    private static func choose(_ intervalMinutes: Int?, in defaults: UserDefaults) {
+        defaults.setVolatileDomain(
+            intervalMinutes.map { ["keepAwakeIntervalMinutes": $0] } ?? [:],
+            forName: UserDefaults.argumentDomain
+        )
+    }
+
     static func main() {
         postsWhileIdle()
+        postsAfterTheChosenInterval()
         retriesAFailedPost()
         fallsBackToTheIdleClock()
         observesOnlyWhenNeeded()
@@ -36,7 +51,7 @@ private enum ActivityControllerTests {
 
     private static func postsWhileIdle() {
         let fake = FakeSystem()
-        let activity = ActivityController(system: fake.system)
+        let activity = ActivityController(defaults: settings(), system: fake.system)
         var idle: TimeInterval = -1
         activity.idleTimeChanged = { idle = $0 }
         activity.start()
@@ -63,9 +78,36 @@ private enum ActivityControllerTests {
         activity.stop()
     }
 
+    private static func postsAfterTheChosenInterval() {
+        let fake = FakeSystem()
+        let defaults = settings(intervalMinutes: 2)
+        let activity = ActivityController(defaults: defaults, system: fake.system)
+        activity.start()
+        fake.now += 119
+        activity.poll()
+        precondition(fake.posts == 0)
+        fake.now += 1
+        activity.poll()
+        precondition(fake.posts == 1)
+
+        choose(5, in: defaults)
+        fake.now += 299
+        activity.poll()
+        precondition(fake.posts == 1, "A change counts at once, also while on")
+        fake.now += 1
+        activity.poll()
+        precondition(fake.posts == 2)
+        activity.stop()
+
+        for unusable in [0, -1, 7] {
+            choose(unusable, in: defaults)
+            precondition(activity.intervalMinutes == 4, "Not one of the choices: the default")
+        }
+    }
+
     private static func retriesAFailedPost() {
         let fake = FakeSystem()
-        let activity = ActivityController(system: fake.system)
+        let activity = ActivityController(defaults: settings(), system: fake.system)
         activity.start()
         fake.canPost = false
         fake.now += 240
@@ -79,7 +121,7 @@ private enum ActivityControllerTests {
 
     private static func fallsBackToTheIdleClock() {
         let fake = FakeSystem()
-        let activity = ActivityController(system: fake.system)
+        let activity = ActivityController(defaults: settings(), system: fake.system)
         var interactions = 0
         activity.userDidInteract = { interactions += 1 }
         activity.start()
@@ -103,7 +145,7 @@ private enum ActivityControllerTests {
     }
 
     private static func observesOnlyWhenNeeded() {
-        let activity = ActivityController(system: FakeSystem().system)
+        let activity = ActivityController(defaults: settings(), system: FakeSystem().system)
         precondition(!activity.isObservingInput, "Off, Idleless doesn't watch the keyboard and mouse")
         activity.isAwaitingInput = true
         precondition(activity.isObservingInput)

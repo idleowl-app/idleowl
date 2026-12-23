@@ -7,7 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The panel's rows, while it's open.
     private var panelContent: PanelContent?
     private let powerAssertion = PowerAssertionController()
-    private let activity = ActivityController()
+    private let activity = ActivityController(defaults: DebugSupport.defaults)
     private let accessibility = AccessibilityController()
     private let displayDimming: DisplayDimmingController
     private let badgeOverlay = BadgeOverlayController()
@@ -30,7 +30,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         connectControllers()
         configureStatusItem()
         updateStatusItem()
-        observeWakeForSpacesWorkaround()
         observeTerminationSignal()
         DebugSupport.start(statusItem: statusItem)
     }
@@ -43,7 +42,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         disable()
         AppLog.log(.app, "Idleless terminated")
-        AppLog.shared.flush()
     }
 
     private func connectControllers() {
@@ -79,48 +77,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         terminationSignal = source
     }
 
-    private func observeWakeForSpacesWorkaround() {
-        let version = ProcessInfo.processInfo.operatingSystemVersion
-        guard version.majorVersion == 27,
-              version.minorVersion == 0,
-              (0...1).contains(version.patchVersion) else { return }
-
-        NSWorkspace.shared.notificationCenter.addObserver(
-            self,
-            selector: #selector(restartDockAfterWake(_:)),
-            name: NSWorkspace.didWakeNotification,
-            object: nil
-        )
-        AppLog.log(.power, "macOS 27.0 Spaces shortcut workaround enabled")
-    }
-
-    @objc private func restartDockAfterWake(_ notification: Notification) {
-        // macOS 27.0 can lose Spaces keyboard shortcuts after system sleep.
-        // Restart Dock once for each system wake; display wakes do not trigger this.
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/killall")
-        process.arguments = ["Dock"]
-        process.terminationHandler = { process in
-            AppLog.log(.power, "Wake workaround: killall Dock exited with status \(process.terminationStatus)")
-        }
-
-        do {
-            try process.run()
-            AppLog.log(.power, "System woke; running killall Dock to restore Spaces keyboard shortcuts")
-        } catch {
-            AppLog.log(.power, "Wake workaround could not run killall Dock: \(error.localizedDescription)")
-        }
-    }
-
     private func logLaunch() {
         let bundle = Bundle.main
         let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
         let build = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
         let process = ProcessInfo.processInfo
         AppLog.log(.app, "Idleless \(version) (\(build)) launched as pid \(process.processIdentifier) "
-            + "on macOS \(process.operatingSystemVersionString); "
-            + "log file: \(AppLog.shared.fileURL.path)")
+            + "on macOS \(process.operatingSystemVersionString)")
         AppLog.log(.settings, "Startup settings: \(displayDimming.settingsSummary); "
+            + "keep-awake interval \(activity.intervalMinutes) min; "
             + "Launch at Login: \(Self.describe(loginItemStatus: SMAppService.mainApp.status))")
         AppLog.log(.accessibility, "Accessibility access \(accessibility.isTrusted ? "granted" : "not granted") at launch")
     }
@@ -241,6 +206,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         PanelState(
             isOn: isEnabled,
             needsAccessibility: !accessibility.isTrusted,
+            keepAwakeIntervalMinutes: activity.intervalMinutes,
             isDimmingEnabled: displayDimming.isEnabled,
             dimmingDelayMinutes: displayDimming.delayMinutes,
             dimBrightness: displayDimming.dimBrightness,
@@ -300,6 +266,10 @@ extension AppDelegate: PanelContentDelegate {
         if on != isEnabled { toggle() }
         // If it couldn't turn on, the switch goes back.
         refreshPanel()
+    }
+
+    func panelDidSetKeepAwakeInterval(minutes: Int) {
+        activity.intervalMinutes = minutes
     }
 
     func panelDidSetDimming(enabled: Bool) {
@@ -364,6 +334,14 @@ extension AppDelegate: PanelContentDelegate {
         } else {
             accessibility.openSettings()
         }
+    }
+
+    func panelDidChooseAbout() {
+        AppLog.log(.app, "About chosen from panel")
+        panel.close()
+        NSApp.activate()
+        // The version and the license are in Info.plist.
+        NSApp.orderFrontStandardAboutPanel(nil)
     }
 
     func panelDidChooseQuit() {

@@ -6,8 +6,8 @@ import CoreGraphics
 ///
 /// - `IDLELESS_DEBUG=1` mirrors the log to stderr, each line starting with `[idleless]`, adds lines only the
 ///   test needs (each input event, where the controls are), and logs every event the app takes.
-/// - `IDLELESS_STATE=<folder>` keeps the settings (`settings.plist`) and log (`Idleless.log`) there, so a
-///   test run never touches the real ones.
+/// - `IDLELESS_STATE=<folder>` keeps the settings (`settings.plist`) there, so a test run never touches
+///   the real ones.
 /// - `IDLELESS_TICKS=<file>` appends `tick N` to the file every 50 ms from the main thread, the test
 ///   driver's clock.
 /// - `IDLELESS_SIMULATED_BRIGHTNESS=1` replaces the displays' brightness with a value in memory: a
@@ -23,10 +23,9 @@ enum DebugSupport {
         ? environment["IDLELESS_SECONDS_PER_MINUTE"].flatMap(TimeInterval.init) ?? 60
         : 60
 
-    nonisolated private static let stateFolder: URL? = isEnabled
+    private static let stateFolder: URL? = isEnabled
         ? environment["IDLELESS_STATE"].map { URL(fileURLWithPath: $0, isDirectory: true) }
         : nil
-    nonisolated static let logFileURL = stateFolder?.appendingPathComponent("Idleless.log")
     static let defaults: UserDefaults = stateFolder
         .flatMap { UserDefaults(suiteName: $0.appendingPathComponent("settings").path) } ?? .standard
 
@@ -44,8 +43,8 @@ enum DebugSupport {
         log("\(name) at \(Int(rect.midX)),\(Int(mainScreen.frame.maxY - rect.midY))")
     }
 
-    /// Logs where each control under `view` is, by its accessibility label: a slider's knob, and any
-    /// other's center.
+    /// Logs where each control under `view` is, by its accessibility label: a slider's knob and its
+    /// stops, counted from 1, and any other's center.
     static func logControls(in view: NSView) {
         guard isEnabled, let window = view.window else { return }
         for subview in view.subviews {
@@ -55,6 +54,12 @@ enum DebugSupport {
                     .knobRect(flipped: control.isFlipped) ?? control.bounds
                 logPosition(of: "control \(label)",
                             at: window.convertToScreen(control.convert(rect, to: nil)))
+                if let slider = control as? NSSlider {
+                    for index in 0..<slider.numberOfTickMarks {
+                        logPosition(of: "control \(label) stop \(index + 1)",
+                                    at: window.convertToScreen(slider.convert(slider.rectOfTickMark(at: index), to: nil)))
+                    }
+                }
             }
             logControls(in: subview)
         }

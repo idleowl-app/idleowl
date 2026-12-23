@@ -40,11 +40,13 @@ Without access, the owl in the menu bar turns orange, with one eye open.
 ## Use
 
 - **Click** the owl to turn Idleless on (eyes open) or off (eyes shut). It always starts off.
-- **Right-click** or Control-click it for the panel: display dimming, Launch at Login and Quit.
+- **Right-click** or Control-click it for the panel: its settings, About, with the version and license, and Quit.
 
 ### Keeping awake
 
 While on, Idleless holds a macOS assertion against display sleep. After four minutes without input it also posts a mouse move to where the pointer already is, which resets the idle time other apps see. The pointer doesn't move.
+
+**Simulate Activity After** in the panel changes the four minutes. Many apps mark you as away after five, so a longer interval suits only those that wait longer.
 
 ### Dimming
 
@@ -58,17 +60,13 @@ The displays don't dim while another app keeps them on, as browsers and players 
 
 While the displays are dimmed, each shows the total of the numbers on the Dock's app icons. It moves every five seconds or so, lets clicks through, follows the Dock, and goes away when there is nothing to count. `99+` counts as at least 99, so with one more the total is `100+`. Badges without a number are ignored.
 
-### Spaces shortcuts on macOS 27.0
-
-On macOS 27.0.0 and 27.0.1, Spaces keyboard shortcuts can stop working after sleep. While Idleless runs, on or off, it restarts the Dock after each wake to bring them back. Other versions are left alone.
-
 ## Log
 
-Idleless logs what it does, and why, to `~/Library/Logs/Idleless/Idleless.log`, including the names of apps that keep the displays on. Past 2 MB, only the latest 1 MB is kept. The same lines go to the unified log:
+Idleless logs what it does, and why, to macOS's unified log, including the names of apps that keep the displays on. Follow it live, or look back; macOS decides how long it keeps the lines:
 
 ```sh
-tail -f ~/Library/Logs/Idleless/Idleless.log
-log stream --level info --predicate 'subsystem == "io.github.klevo.idleless"'
+log stream --predicate 'subsystem == "io.github.klevo.idleless"'
+log show --last 1d --predicate 'subsystem == "io.github.klevo.idleless"'
 ```
 
 ## Development
@@ -105,7 +103,6 @@ The tests don't cover these:
 4. **Accessibility access:** turned on without it, Idleless asks for it. Revoked while Idleless is on, the owl turns orange within about five seconds.
 5. **VoiceOver and keyboard:** the owl offers a Show Settings action, and with keyboard navigation on, Tab reaches every control of the panel.
 6. **Launch at Login:** log out and in again. Idleless runs, and is off.
-7. **Sleep and wake** on macOS 27.0.0 or 27.0.1: the Dock restarts once for each wake.
 
 ### Releases
 
@@ -115,10 +112,8 @@ The tests don't cover these:
 
 ## To do
 
-- [ ] Make the four-minute interval configurable.
-- [ ] Remove the Dock restart, which has nothing to do with this app's purpose.
-- [ ] An About item with the version and license.
 - [ ] A Homebrew tap that builds from source.
+- [ ] Review whether agents can work with the app. i.e. turn it on/off on schedule, etc.
 
 ## License
 

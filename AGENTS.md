@@ -33,11 +33,11 @@ This repo is public, its history included: a later commit doesn't take back what
 - Never run `script/e2e/run` on the Mac itself unless asked: it takes over the mouse and keyboard. `.github/workflows/e2e.yml` may, because its runner is a VM that is thrown away.
 - Never edit `script/e2e/kit/`. Change it in the skill and vendor it again.
 - The app's side is `Sources/Idleless/DebugSupport.swift`, all of it off without `IDLELESS_DEBUG=1`. Its header lists the variables.
-- macOS passes clicks on the menu-bar icon to the app without the driver's tag. Use the `click_icon` and `right_click_icon` helpers, which post once and wait for the app's log. Use `drive session …` for keys to the panel, for its pop-up menu and for alerts.
+- macOS passes clicks on the menu-bar icon to the app without the driver's tag. Use the `click_icon` and `right_click_icon` helpers, which post once and wait for the app's log. Use `drive session …` for keys to the panel and for alerts.
 
 ## Log lines the tests rely on
 
 Change these only together with `script/e2e/run`:
 
-- `AppLog` lines: the startup settings, `Menu-bar icon …`, `Idleless turned on` and `turned off`, `Display dimming enabled`, `Dimming delay set to`, `Dim brightness set to`, `Dimmed … display(s) to`, `Restored brightness on`, `Preview failed`, `Posted stationary keep-awake mouse event`, `Display activity began` and `ended`, `Dock badge total is`, `Badge overlay monitoring stopped`, `Idleless terminated`.
-- Debug lines, on stderr only: `input TAG KIND …`, `status item at X,Y`, `control LABEL at X,Y` (the control's accessibility label), `panel shown`, `panel closed`, `badge overlay at X,Y`, `simulated brightness N%`.
+- `AppLog` lines: the startup settings, `Menu-bar icon …`, `Idleless turned on` and `turned off`, `About chosen from panel`, `Display dimming enabled`, `Keep-awake interval set to`, `Dimming delay set to`, `Dim brightness set to`, `Dimmed … display(s) to`, `Restored brightness on`, `Preview failed`, `Posted stationary keep-awake mouse event`, `Display activity began` and `ended`, `Dock badge total is`, `Badge overlay monitoring stopped`, `Idleless terminated`.
+- Debug lines, on stderr only: `input TAG KIND …`, `status item at X,Y`, `control LABEL at X,Y` (the control's accessibility label) and `control LABEL stop N at X,Y` (a slider's), `panel shown`, `panel closed`, `badge overlay at X,Y`, `simulated brightness N%`.
