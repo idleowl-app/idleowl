@@ -37,7 +37,7 @@ private enum DisplayDimmingControllerTests {
 
         init(_ brightness: [CGDirectDisplayID: Float] = [1: 0.8], settings: [String: Any] = [:]) {
             displays = FakeDisplays(brightness)
-            let suite = "idleless-tests-\(UUID().uuidString)"
+            let suite = "idleowl-tests-\(UUID().uuidString)"
             defaults = UserDefaults(suiteName: suite)!
             // Only in memory: nothing is left behind.
             defaults.setVolatileDomain(

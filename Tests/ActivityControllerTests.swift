@@ -27,7 +27,7 @@ private enum ActivityControllerTests {
 
     /// Settings of its own, only in memory: nothing is left behind.
     private static func settings(intervalMinutes: Int? = nil) -> UserDefaults {
-        let defaults = UserDefaults(suiteName: "idleless-tests-\(UUID().uuidString)")!
+        let defaults = UserDefaults(suiteName: "idleowl-tests-\(UUID().uuidString)")!
         choose(intervalMinutes, in: defaults)
         return defaults
     }
@@ -146,7 +146,7 @@ private enum ActivityControllerTests {
 
     private static func observesOnlyWhenNeeded() {
         let activity = ActivityController(defaults: settings(), system: FakeSystem().system)
-        precondition(!activity.isObservingInput, "Off, Idleless doesn't watch the keyboard and mouse")
+        precondition(!activity.isObservingInput, "Off, Idleowl doesn't watch the keyboard and mouse")
         activity.isAwaitingInput = true
         precondition(activity.isObservingInput)
         activity.start()

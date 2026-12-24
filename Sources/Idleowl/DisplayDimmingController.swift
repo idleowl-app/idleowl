@@ -104,7 +104,7 @@ final class DisplayDimmingController {
         isNoSleepActive = active
         if !active {
             forgetDisplayActivity()
-            restore(reason: "Idleless turned off")
+            restore(reason: "Idleowl turned off")
         }
     }
 

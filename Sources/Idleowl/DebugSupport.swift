@@ -2,29 +2,29 @@ import AppKit
 import CoreGraphics
 
 /// The app's side of the end-to-end test (`script/e2e/run`). Everything here is off unless
-/// `IDLELESS_DEBUG=1`:
+/// `IDLEOWL_DEBUG=1`:
 ///
-/// - `IDLELESS_DEBUG=1` mirrors the log to stderr, each line starting with `[idleless]`, adds lines only the
+/// - `IDLEOWL_DEBUG=1` mirrors the log to stderr, each line starting with `[idleowl]`, adds lines only the
 ///   test needs (each input event, where the controls are), and logs every event the app takes.
-/// - `IDLELESS_STATE=<folder>` keeps the settings (`settings.plist`) there, so a test run never touches
+/// - `IDLEOWL_STATE=<folder>` keeps the settings (`settings.plist`) there, so a test run never touches
 ///   the real ones.
-/// - `IDLELESS_TICKS=<file>` appends `tick N` to the file every 50 ms from the main thread, the test
+/// - `IDLEOWL_TICKS=<file>` appends `tick N` to the file every 50 ms from the main thread, the test
 ///   driver's clock.
-/// - `IDLELESS_SIMULATED_BRIGHTNESS=1` replaces the displays' brightness with a value in memory: a
+/// - `IDLEOWL_SIMULATED_BRIGHTNESS=1` replaces the displays' brightness with a value in memory: a
 ///   virtual machine's display has none to control.
-/// - `IDLELESS_SECONDS_PER_MINUTE=<n>` shortens the minutes of the keep-awake and dimming delays.
+/// - `IDLEOWL_SECONDS_PER_MINUTE=<n>` shortens the minutes of the keep-awake and dimming delays.
 enum DebugSupport {
     nonisolated private static let environment = ProcessInfo.processInfo.environment
 
-    nonisolated static let isEnabled = environment["IDLELESS_DEBUG"] == "1"
-    static let simulatesBrightness = isEnabled && environment["IDLELESS_SIMULATED_BRIGHTNESS"] == "1"
+    nonisolated static let isEnabled = environment["IDLEOWL_DEBUG"] == "1"
+    static let simulatesBrightness = isEnabled && environment["IDLEOWL_SIMULATED_BRIGHTNESS"] == "1"
 
     static let secondsPerMinute: TimeInterval = isEnabled
-        ? environment["IDLELESS_SECONDS_PER_MINUTE"].flatMap(TimeInterval.init) ?? 60
+        ? environment["IDLEOWL_SECONDS_PER_MINUTE"].flatMap(TimeInterval.init) ?? 60
         : 60
 
     private static let stateFolder: URL? = isEnabled
-        ? environment["IDLELESS_STATE"].map { URL(fileURLWithPath: $0, isDirectory: true) }
+        ? environment["IDLEOWL_STATE"].map { URL(fileURLWithPath: $0, isDirectory: true) }
         : nil
     static let defaults: UserDefaults = stateFolder
         .flatMap { UserDefaults(suiteName: $0.appendingPathComponent("settings").path) } ?? .standard
@@ -33,7 +33,7 @@ enum DebugSupport {
 
     nonisolated static func log(_ message: @autoclosure () -> String) {
         guard isEnabled else { return }
-        FileHandle.standardError.write(Data("[idleless] \(message())\n".utf8))
+        FileHandle.standardError.write(Data("[idleowl] \(message())\n".utf8))
     }
 
     /// Logs the center of `rect` (in AppKit's screen coordinates) as the driver takes points: from
@@ -69,7 +69,7 @@ enum DebugSupport {
     static func start(statusItem: NSStatusItem) {
         guard isEnabled, ticker == nil else { return }
         var ticks: FileHandle?
-        if let path = environment["IDLELESS_TICKS"] {
+        if let path = environment["IDLEOWL_TICKS"] {
             if !FileManager.default.fileExists(atPath: path) {
                 FileManager.default.createFile(atPath: path, contents: nil)
             }

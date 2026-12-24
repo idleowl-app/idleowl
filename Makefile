@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := build
 
 BUILD_DIR := .build
-APP_DIR := $(BUILD_DIR)/Idleless.app
+APP_DIR := $(BUILD_DIR)/Idleowl.app
 CONTENTS_DIR := $(APP_DIR)/Contents
 ICONSET_DIR := $(BUILD_DIR)/AppIcon.iconset
 TESTS := $(patsubst Tests/%.swift,test-%,$(wildcard Tests/*Tests.swift))
@@ -20,7 +20,7 @@ CODESIGN_IDENTITY ?= -
 
 .PHONY: build test install $(TESTS)
 
-# The hardened runtime (--options runtime) keeps other programs from loading code into Idleless,
+# The hardened runtime (--options runtime) keeps other programs from loading code into Idleowl,
 # which would give them its Accessibility access.
 build:
 	@case "$(TARGET_ARCH)" in arm64|x86_64) ;; \
@@ -35,8 +35,8 @@ build:
 	iconutil --convert icns --output "$(CONTENTS_DIR)/Resources/AppIcon.icns" "$(ICONSET_DIR)"
 	swiftc $(SWIFT_FLAGS) -O -whole-module-optimization \
 		$(FRAMEWORKS) \
-		Sources/Idleless/*.swift -o "$(CONTENTS_DIR)/MacOS/Idleless"
-	codesign --force --timestamp=none --options runtime --sign "$(CODESIGN_IDENTITY)" --identifier io.github.klevo.idleless "$(APP_DIR)"
+		Sources/Idleowl/*.swift -o "$(CONTENTS_DIR)/MacOS/Idleowl"
+	codesign --force --timestamp=none --options runtime --sign "$(CODESIGN_IDENTITY)" --identifier app.idleowl "$(APP_DIR)"
 	@echo "Built $(APP_DIR)"
 
 # Each test is a program of its own, built with the app's sources in place of its main.swift. Its log
@@ -47,9 +47,9 @@ $(TESTS): test-%:
 	rm -rf "$(BUILD_DIR)/tests/$*"
 	mkdir -p "$(BUILD_DIR)/tests/$*"
 	swiftc $(SWIFT_FLAGS) $(FRAMEWORKS) \
-		$(filter-out %/main.swift,$(wildcard Sources/Idleless/*.swift)) Tests/$*.swift \
+		$(filter-out %/main.swift,$(wildcard Sources/Idleowl/*.swift)) Tests/$*.swift \
 		-o "$(BUILD_DIR)/tests/$*/$*"
-	@cd "$(BUILD_DIR)/tests/$*" && { IDLELESS_DEBUG=1 ./$* 2>log.txt \
+	@cd "$(BUILD_DIR)/tests/$*" && { IDLEOWL_DEBUG=1 ./$* 2>log.txt \
 		|| { cat log.txt >&2; exit 1; }; }
 
 # Sign with the keychain's first code-signing certificate, if it has one, so that macOS sees each
@@ -57,8 +57,8 @@ $(TESTS): test-%:
 install: CODESIGN_IDENTITY = $(or $(shell security find-identity -p codesigning -v | awk '/"/ { print $$2; exit }'),-)
 install: build
 	mkdir -p "$(INSTALL_DIR)"
-	rm -rf "$(INSTALL_DIR)/Idleless.app"
-	ditto "$(APP_DIR)" "$(INSTALL_DIR)/Idleless.app"
-	@echo "Installed $(INSTALL_DIR)/Idleless.app"
-	@echo "Open it with: open '$(INSTALL_DIR)/Idleless.app'"
-	@echo "Follow its log with: log stream --predicate 'subsystem == \"io.github.klevo.idleless\"'"
+	rm -rf "$(INSTALL_DIR)/Idleowl.app"
+	ditto "$(APP_DIR)" "$(INSTALL_DIR)/Idleowl.app"
+	@echo "Installed $(INSTALL_DIR)/Idleowl.app"
+	@echo "Open it with: open '$(INSTALL_DIR)/Idleowl.app'"
+	@echo "Follow its log with: log stream --predicate 'subsystem == \"app.idleowl\"'"

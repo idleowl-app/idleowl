@@ -41,7 +41,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         disable()
-        AppLog.log(.app, "Idleless terminated")
+        AppLog.log(.app, "Idleowl terminated")
     }
 
     private func connectControllers() {
@@ -82,7 +82,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
         let build = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
         let process = ProcessInfo.processInfo
-        AppLog.log(.app, "Idleless \(version) (\(build)) launched as pid \(process.processIdentifier) "
+        AppLog.log(.app, "Idleowl \(version) (\(build)) launched as pid \(process.processIdentifier) "
             + "on macOS \(process.operatingSystemVersionString)")
         AppLog.log(.settings, "Startup settings: \(displayDimming.settingsSummary); "
             + "keep-awake interval \(activity.intervalMinutes) min; "
@@ -114,13 +114,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         do {
             try powerAssertion.enable()
         } catch {
-            AppLog.log(.app, "Idleless could not turn on: \(error.localizedDescription)")
-            presentError(title: "Idleless Could Not Start", message: error.localizedDescription)
+            AppLog.log(.app, "Idleowl could not turn on: \(error.localizedDescription)")
+            presentError(title: "Idleowl Could Not Start", message: error.localizedDescription)
             return
         }
 
         isEnabled = true
-        AppLog.log(.app, "Idleless turned on (\(displayDimming.settingsSummary))")
+        AppLog.log(.app, "Idleowl turned on (\(displayDimming.settingsSummary))")
         displayDimming.setNoSleepActive(true)
         activity.start()
         updateStatusItem()
@@ -145,7 +145,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         activity.stop()
         powerAssertion.disable()
         isEnabled = false
-        AppLog.log(.app, "Idleless turned off")
+        AppLog.log(.app, "Idleowl turned off")
         updateStatusItem()
     }
 
@@ -162,7 +162,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         button.action = #selector(statusItemClicked(_:))
         button.sendAction(on: [.leftMouseDown, .rightMouseDown])
         button.imagePosition = .imageOnly
-        // VoiceOver's press is a left click, which only toggles Idleless.
+        // VoiceOver's press is a left click, which only toggles Idleowl.
         button.setAccessibilityCustomActions([
             NSAccessibilityCustomAction(name: "Show Settings") { [weak self] in
                 self?.presentPanel()
@@ -181,7 +181,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             AppLog.log(.app, "Menu-bar icon right-clicked; showing panel")
             presentPanel()
         } else {
-            AppLog.log(.app, "Menu-bar icon left-clicked; toggling Idleless")
+            AppLog.log(.app, "Menu-bar icon left-clicked; toggling Idleowl")
             toggle()
         }
     }
@@ -190,10 +190,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let button = statusItem.button else { return }
         let needsAccessibility = isEnabled && !accessibility.isTrusted
         let icon: StatusIcon = needsAccessibility ? .alert : isEnabled ? .on : .off
-        let description = isEnabled ? "Idleless is on" : "Idleless is off"
+        let description = isEnabled ? "Idleowl is on" : "Idleowl is off"
 
         button.image = icon.image(accessibilityDescription: description)
-        button.toolTip = "Idleless: \(isEnabled ? "On" : "Off")"
+        button.toolTip = "Idleowl: \(isEnabled ? "On" : "Off")"
             + (needsAccessibility ? " — Accessibility access needed" : "")
         button.setAccessibilityLabel(description)
         button.setAccessibilityValue(needsAccessibility ? "Accessibility access needed" : nil)
@@ -262,7 +262,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 // MARK: - PanelContentDelegate
 
 extension AppDelegate: PanelContentDelegate {
-    func panelDidSetIdleless(on: Bool) {
+    func panelDidSetIdleowl(on: Bool) {
         if on != isEnabled { toggle() }
         // If it couldn't turn on, the switch goes back.
         refreshPanel()
@@ -294,7 +294,7 @@ extension AppDelegate: PanelContentDelegate {
         displayDimming.preview { [weak self] in
             self?.presentError(
                 title: "Display Dimming Unavailable",
-                message: "Idleless could not control the brightness of any connected display. Some external displays do not expose brightness control to macOS."
+                message: "Idleowl could not control the brightness of any connected display. Some external displays do not expose brightness control to macOS."
             )
         }
     }

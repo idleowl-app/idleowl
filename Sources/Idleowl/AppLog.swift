@@ -1,7 +1,7 @@
 import Foundation
 import os
 
-/// Logs what Idleless does, and why, to the unified log. The README has the commands that show it.
+/// Logs what Idleowl does, and why, to the unified log. The README has the commands that show it.
 nonisolated enum AppLog {
     enum Category: String {
         case app = "App"
@@ -16,7 +16,7 @@ nonisolated enum AppLog {
     }
 
     /// The unit tests have no bundle, and so stay out of the app's log.
-    private static let subsystem = Bundle.main.bundleIdentifier ?? "idleless-tests"
+    private static let subsystem = Bundle.main.bundleIdentifier ?? "idleowl-tests"
 
     static func log(_ category: Category, _ message: String) {
         let message = singleLine(message)
