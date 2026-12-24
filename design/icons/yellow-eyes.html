@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Idleowl yellow eyes</title>
+<meta name="claude:search" content="Mockup of the Idleowl menu-bar owl with yellow eyes while the app is on. Click the owl in a light or dark macOS menu bar to switch it on and off, choose how the eyes are coloured and which yellow is used, and compare every version at real size. An icon design comparison.">
+<meta name="viewport" content="width=device-width">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#161616);--ink:light-dark(#141414,#f3f3f1);--dim:light-dark(#5c5c5a,#a9a9a5);--line:light-dark(#dededb,#343432);--soft:light-dark(#f1f1ee,#212120)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1,h2{font-weight:650;letter-spacing:-.02em;line-height:1.1}
+h1{font-size:32px}h2{font-size:28px}h3{font-size:17px}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+:focus-visible{outline:3px solid #0a7aff;outline-offset:2px}
+svg{display:block}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.in{max-width:1240px;margin:auto}
+.note{color:var(--dim);max-width:68ch;margin-top:6px}
+
+header{padding:24px max(5vw,16px) 20px}
+#ctl{display:flex;flex-wrap:wrap;gap:12px 24px;margin-top:18px}
+fieldset{border:0;padding:0;margin:0}legend{padding:0;font-size:13px;color:var(--dim);margin-bottom:4px}
+.seg{display:flex;flex-wrap:wrap;background:var(--soft);border-radius:12px;padding:3px}
+.seg button{min-height:44px;padding:0 14px;border-radius:9px;font-size:15px;display:flex;align-items:center;gap:8px}
+.seg [aria-pressed=true]{background:light-dark(#fff,#454543);font-weight:600;box-shadow:0 1px 3px #0003}
+.dot{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1px #0003}
+
+#desks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.desk{--i:#111;background:linear-gradient(#e9cfa6,#d9ae78);color:#2a170e}
+.desk.dark{--i:#fff;background:linear-gradient(#4b2c1d,#25140c);color:#f5e6cb}
+.bar{display:flex;align-items:center;justify-content:flex-end;gap:4px;height:34px;padding:0 max(2vw,12px);font-size:14px;background:#ececea;color:#111}
+.dark .bar{background:#1b1b1d;color:#fff}
+.bar b{margin-right:auto;font-weight:650}
+.bar button{width:44px;height:34px;display:grid;place-items:center;border-radius:8px}.bar button:hover{background:#8884}
+.bar>svg{width:22px;height:18px;margin:0 6px}
+.big{display:grid;place-items:center;gap:18px;padding:clamp(24px,4vw,48px) 16px;text-align:center}
+.big div{background:#ececea;border-radius:15%;padding:11%;width:min(78%,330px)}.dark .big div{background:#1b1b1d}
+.big div svg{width:100%;height:auto}
+
+.row{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:10px 14px;align-items:center;padding:16px 0;border-top:1px solid var(--line)}
+.row p{color:var(--dim);font-size:15px;margin-top:2px}
+.head{border:0;padding:22px 0 6px;font-size:13px;color:var(--dim);text-align:center}
+.strip{height:34px;border-radius:8px;display:flex;align-items:center;justify-content:space-evenly}
+.l{--i:#111;background:#ececea}.d{--i:#fff;background:#1b1b1d}.w{--i:#fff;background:linear-gradient(90deg,#2f6f9f,#6fa3b8 55%,#c98d5e)}
+.pick{font-size:13px;font-weight:600;background:#ffcc00;color:#1d120c;border-radius:6px;padding:2px 7px;margin-left:6px;white-space:nowrap}
+#notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 40px}
+#notes p{color:var(--dim);margin-top:4px;font-size:15px}code{font-size:.92em;overflow-wrap:anywhere}
+@media(max-width:760px){.row{grid-template-columns:repeat(3,minmax(0,1fr))}.row>:first-child{grid-column:1/-1}#notes{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.bar b,.bar>svg{display:none}.seg button{padding:0 11px}}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <h1>Yellow eyes while Idleowl is on</h1>
+  <p class="note">Click the owl in either menu bar to turn it on and off. Off and the orange warning stay as they are today.</p>
+  <div id="ctl">
+    <fieldset><legend>State</legend><div class="seg" id="state"></div></fieldset>
+    <fieldset><legend>Eyes when on</legend><div class="seg" id="style"></div></fieldset>
+    <fieldset><legend>Yellow</legend><div class="seg" id="shade"></div></fieldset>
+  </div>
+</div></header>
+
+<main>
+<section id="desks"></section>
+
+<section class="band"><div class="in">
+  <h2>At real size</h2>
+  <p class="note">18 points, as in the menu bar. Each strip shows off, on, and on without Accessibility access.</p>
+  <div class="row head"><span></span><span>Light</span><span>Dark</span><span>Over a wallpaper</span></div>
+  <div id="sheet"></div>
+</div></section>
+
+<section class="band" style="background:var(--soft)"><div class="in" id="notes">
+  <div><h3>Light and dark bars pull apart</h3><p id="contrast"></p></div>
+  <div><h3>The pupils stay dark</h3><p>In a dark menu bar the rest of the owl is white. White pupils would fade into the yellow, so the filled versions keep them near-black everywhere.</p></div>
+  <div><h3>What changes in the app</h3><p>macOS tints a template image in one colour. The on icon would stop being a template, so <code>StatusIcon.swift</code> has to draw the brow, rings and beak in the menu bar’s own colour, and the eyes in yellow.</p></div>
+</div></section>
+</main>
+
+<script>
+{
+const STATES=[['off','Off'],['on','On'],['alert','No access']];
+const STYLES=[
+ ['iris','Yellow iris','The ring stays and the iris fills with yellow. The ring is thinner than today, 1.1 instead of 1.4 points, to leave room for it.'],
+ ['ring','Yellow ring','Today’s drawing with only the rings coloured.'],
+ ['solid','Solid yellow','No ring: a yellow disc with a dark pupil.'],
+ ['today','Today','One colour, for comparison.']];
+const SHADES=[['#ffcc00','System yellow'],['#f2a51f','App icon amber'],['#ffe14d','Lemon']];
+const now={state:'on',style:'solid',shade:'#ffcc00'};
+const PUPIL='#1d120c',ORANGE='#ff9500';
+
+const shut=(x,c)=>`<path d="M${x-2.75} 9.3a2.75 2.75 0 0 0 5.5 0" fill="none" stroke="${c}" stroke-width="1.5" stroke-linecap="round"/>`;
+const circle=(x,r,fill,stroke='none',w=0)=>`<circle cx="${x}" cy="9.6" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${w}"/>`;
+const open=(x,c,style,y)=>({
+  today:circle(x,2.9,'none',c,1.4)+circle(x,1.2,c),
+  iris:circle(x,3.05,y,c,1.1)+circle(x,1.15,PUPIL),
+  ring:circle(x,2.9,'none',y,1.4)+circle(x,1.2,c),
+  solid:circle(x,3.6,y)+circle(x,1.5,PUPIL)})[style];
+function owl(state,style,size=18){
+  const c=state==='alert'?ORANGE:'var(--i)',y=now.shade;
+  const eyes=state==='off'?shut(4.6,c)+shut(13.4,c)
+    :state==='alert'?shut(4.6,c)+open(13.4,c,'today',y)
+    :open(4.6,c,style,y)+open(13.4,c,style,y);
+  return `<svg width="${size}" height="${size}" viewBox="0 0 18 18" aria-hidden="true"><path d="M1.5 3C4.6 2.9 7.6 4 9 6.3 10.4 4 13.4 2.9 16.5 3" fill="none" stroke="${c}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>${eyes}<path d="M9 11l1.5 2.4L9 16.2 7.5 13.4Z" fill="${c}"/></svg>`;
+}
+const lum=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
+const ratio=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((p,q)=>q-p);return ((x+.05)/(y+.05)).toFixed(1)};
+const $=id=>document.getElementById(id);
+const battery='<svg viewBox="0 0 22 18" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="1" y="4.5" width="17" height="9" rx="2.6"/><path d="M20 7.6v2.8" stroke-linecap="round" stroke-width="1.6"/><rect x="3" y="6.5" width="10" height="5" rx="1" fill="currentColor" stroke="none"/></svg>';
+
+$('state').innerHTML=STATES.map(([v,n])=>`<button data-k="state" data-v="${v}">${n}</button>`).join('');
+$('style').innerHTML=STYLES.map(([v,n])=>`<button data-k="style" data-v="${v}">${n}</button>`).join('');
+$('shade').innerHTML=SHADES.map(([v,n])=>`<button data-k="shade" data-v="${v}"><i class="dot" style="background:${v}"></i>${n}</button>`).join('');
+$('desks').innerHTML=['Light','Dark'].map(m=>`<div class="desk ${m.toLowerCase()}"><div class="bar"><b>Finder</b><button class="tray"></button>${battery}<span>9:41</span></div><div class="big"><div></div><p>${m} menu bar, enlarged</p></div></div>`).join('');
+
+function draw(){
+  document.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',now[b.dataset.k]===b.dataset.v));
+  document.querySelectorAll('.tray').forEach(b=>{b.innerHTML=owl(now.state,now.style);b.setAttribute('aria-label',now.state==='off'?'Idleowl is off':'Idleowl is on')});
+  document.querySelectorAll('.big div').forEach(d=>d.innerHTML=owl(now.state,now.style));
+  $('sheet').innerHTML=STYLES.map(([v,n,t])=>`<div class="row"><div><h3>${n}${v==='solid'?'<span class="pick">Chosen</span>':''}</h3><p>${t}</p></div>${['l','d','w'].map(c=>`<div class="strip ${c}">${STATES.map(([s])=>owl(s,v)).join('')}</div>`).join('')}</div>`).join('');
+  $('contrast').textContent=`This yellow has a contrast of about ${ratio(now.shade,'#ececea')}:1 against a light menu bar, and ${ratio(now.shade,'#1b1b1d')}:1 against a dark one. On light, the eyes need the dark ring or they fade. On dark, that ring turns white and softens the yellow, so solid eyes look stronger there.`;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.k)now[b.dataset.k]=b.dataset.v;else now.state=now.state==='off'?'on':'off';
+  draw();
+});
+draw();
+}
+</script>
+</body>
+</html>

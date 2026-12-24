@@ -37,13 +37,9 @@ Without access, the owl in the menu bar turns orange, with one eye open.
 
 `make install` signs with the first code-signing certificate in your keychain, so that access carries over to the next build. Without a certificate the signature is ad hoc: if access stops working after a build, remove Idleowl from the list and add it again. Don't share a build signed with your certificate, which can hold your name or email address; `make` always signs ad hoc.
 
-### Coming from Idleless
-
-Idleowl was called Idleless up to v1.8.0, and macOS sees it as a new app. Before you install it, turn off **Launch at Login** in Idleless's panel, quit it and delete `~/Applications/Idleless.app`. Then remove Idleless from the list in System Settings, give Idleowl access, and set up Launch at Login and your other settings again.
-
 ## Use
 
-- **Click** the owl to turn Idleowl on (eyes open) or off (eyes shut). It always starts off.
+- **Click** the owl to turn Idleowl on (eyes open and yellow) or off (eyes shut). It always starts off.
 - **Right-click** or Control-click it for the panel: its settings, About, with the version and license, and Quit.
 
 ### Keeping awake

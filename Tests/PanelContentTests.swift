@@ -28,7 +28,6 @@ private enum PanelContentTests {
     }
 
     private static func showsStateAndReportsChanges() {
-        // On: the icon of the off state is in the app's bundle, which a test doesn't have.
         var state = PanelState(
             isOn: true, needsAccessibility: false, keepAwakeIntervalMinutes: 4, isDimmingEnabled: true,
             dimmingDelayMinutes: 5, dimBrightness: 0.42, loginItemStatus: .notFound

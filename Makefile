@@ -39,13 +39,14 @@ build:
 	codesign --force --timestamp=none --options runtime --sign "$(CODESIGN_IDENTITY)" --identifier app.idleowl "$(APP_DIR)"
 	@echo "Built $(APP_DIR)"
 
-# Each test is a program of its own, built with the app's sources in place of its main.swift. Its log
-# is shown if it fails. `make -j4 test` runs them side by side.
+# Each test is a program of its own, built with the app's sources in place of its main.swift, with the
+# menu-bar icons beside it. Its log is shown if it fails. `make -j4 test` runs them side by side.
 test: $(TESTS)
 
 $(TESTS): test-%:
 	rm -rf "$(BUILD_DIR)/tests/$*"
 	mkdir -p "$(BUILD_DIR)/tests/$*"
+	cp Resources/StatusIcon-*.svg "$(BUILD_DIR)/tests/$*/"
 	swiftc $(SWIFT_FLAGS) $(FRAMEWORKS) \
 		$(filter-out %/main.swift,$(wildcard Sources/Idleowl/*.swift)) Tests/$*.swift \
 		-o "$(BUILD_DIR)/tests/$*/$*"
