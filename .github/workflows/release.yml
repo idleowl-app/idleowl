@@ -42,4 +42,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release create "$GITHUB_REF_NAME" --draft --verify-tag --generate-notes --title "Idleless $GITHUB_REF_NAME"
+        run: gh release create "$GITHUB_REF_NAME" --draft --verify-tag --generate-notes --title "Idleowl $GITHUB_REF_NAME"

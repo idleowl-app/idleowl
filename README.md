@@ -1,14 +1,14 @@
 <div align="center">
 
-<img src="Resources/AppIcon.svg" width="128" height="128" alt="Idleless app icon: an owl with wide-open amber eyes">
+<img src="Resources/AppIcon.svg" width="128" height="128" alt="Idleowl app icon: an owl with wide-open amber eyes">
 
-# Idleless
+# Idleowl
 
-[![CI](https://github.com/klevo/idleless/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/klevo/idleless/actions/workflows/ci.yml)
+[![CI](https://github.com/idleowl-app/idleowl/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/idleowl-app/idleowl/actions/workflows/ci.yml)
 
 </div>
 
-Idleless is a menu-bar app that keeps your Mac awake, and apps from seeing you as idle. When you step away, it can dim the displays and show the total of your Dock's notification badges in one huge badge, readable from across the room. Touch the mouse or keyboard, and everything is back as it was.
+Idleowl is a menu-bar app that keeps your Mac awake, and apps from seeing you as idle. When you step away, it can dim the displays and show the total of your Dock's notification badges in one huge badge, readable from across the room. Touch the mouse or keyboard, and everything is back as it was.
 
 ![A dimmed desktop with a huge red badge showing 12, the total of the badges in the Dock](docs/dimmed-badge.jpg)
 
@@ -16,7 +16,7 @@ It's native, has no dependencies and needs macOS 26 or newer.
 
 ## Before you use it
 
-Idleless prevents display sleep and simulates user activity while enabled. This may interfere with automatic screen locking, increase power consumption and affect activity reporting in other applications. Always manually lock your Mac before leaving it unattended. Use Idleless only where permitted.
+Idleowl prevents display sleep and simulates user activity while enabled. This may interfere with automatic screen locking, increase power consumption and affect activity reporting in other applications. Always manually lock your Mac before leaving it unattended. Use Idleowl only where permitted.
 
 ## Install
 
@@ -26,31 +26,35 @@ There is no download: build it from source, with Xcode or its command line tools
 make install
 ```
 
-This puts `Idleless.app` in `~/Applications`; `make install INSTALL_DIR=…` puts it elsewhere, and `make` only builds `.build/Idleless.app`.
+This puts `Idleowl.app` in `~/Applications`; `make install INSTALL_DIR=…` puts it elsewhere, and `make` only builds `.build/Idleowl.app`.
 
-The first time you turn it on, Idleless asks for Accessibility access. It needs it to post the event that keeps apps from seeing you as idle, to notice the keyboard and to read the Dock's badges. While it's off, it doesn't watch your input.
+The first time you turn it on, Idleowl asks for Accessibility access. It needs it to post the event that keeps apps from seeing you as idle, to notice the keyboard and to read the Dock's badges. While it's off, it doesn't watch your input.
 
-- **macOS 27.3 and later:** under **System Settings → Privacy & Security → System & App Protection Override**, click **+**, pick Idleless under **Recently Requested** (or use **Choose App…**), then choose **Override System Protections**.
-- **Earlier versions:** enable Idleless under **System Settings → Privacy & Security → Accessibility**.
+- **macOS 27.3 and later:** under **System Settings → Privacy & Security → System & App Protection Override**, click **+**, pick Idleowl under **Recently Requested** (or use **Choose App…**), then choose **Override System Protections**.
+- **Earlier versions:** enable Idleowl under **System Settings → Privacy & Security → Accessibility**.
 
 Without access, the owl in the menu bar turns orange, with one eye open.
 
-`make install` signs with the first code-signing certificate in your keychain, so that access carries over to the next build. Without a certificate the signature is ad hoc: if access stops working after a build, remove Idleless from the list and add it again. Don't share a build signed with your certificate, which can hold your name or email address; `make` always signs ad hoc.
+`make install` signs with the first code-signing certificate in your keychain, so that access carries over to the next build. Without a certificate the signature is ad hoc: if access stops working after a build, remove Idleowl from the list and add it again. Don't share a build signed with your certificate, which can hold your name or email address; `make` always signs ad hoc.
+
+### Coming from Idleless
+
+Idleowl was called Idleless up to v1.8.0, and macOS sees it as a new app. Before you install it, turn off **Launch at Login** in Idleless's panel, quit it and delete `~/Applications/Idleless.app`. Then remove Idleless from the list in System Settings, give Idleowl access, and set up Launch at Login and your other settings again.
 
 ## Use
 
-- **Click** the owl to turn Idleless on (eyes open) or off (eyes shut). It always starts off.
+- **Click** the owl to turn Idleowl on (eyes open) or off (eyes shut). It always starts off.
 - **Right-click** or Control-click it for the panel: its settings, About, with the version and license, and Quit.
 
 ### Keeping awake
 
-While on, Idleless holds a macOS assertion against display sleep. After four minutes without input it also posts a mouse move to where the pointer already is, which resets the idle time other apps see. The pointer doesn't move.
+While on, Idleowl holds a macOS assertion against display sleep. After four minutes without input it also posts a mouse move to where the pointer already is, which resets the idle time other apps see. The pointer doesn't move.
 
 **Simulate Activity After** in the panel changes the four minutes. Many apps mark you as away after five, so a longer interval suits only those that wait longer.
 
 ### Dimming
 
-Dimming is off by default. Enabled in the panel, it dims the displays to 30% after 10 minutes without input while Idleless is on; you can change both. Each display gets its own brightness back on any input, and when you turn Idleless off or quit. A display already darker than the chosen brightness stays as it is, and one that doesn't let macOS control its brightness isn't dimmed.
+Dimming is off by default. Enabled in the panel, it dims the displays to 30% after 10 minutes without input while Idleowl is on; you can change both. Each display gets its own brightness back on any input, and when you turn Idleowl off or quit. A display already darker than the chosen brightness stays as it is, and one that doesn't let macOS control its brightness isn't dimmed.
 
 The displays don't dim while another app keeps them on, as browsers and players do during videos and calls. Once it's done, the full delay starts again.
 
@@ -62,11 +66,11 @@ While the displays are dimmed, each shows the total of the numbers on the Dock's
 
 ## Log
 
-Idleless logs what it does, and why, to macOS's unified log, including the names of apps that keep the displays on. Follow it live, or look back; macOS decides how long it keeps the lines:
+Idleowl logs what it does, and why, to macOS's unified log, including the names of apps that keep the displays on. Follow it live, or look back; macOS decides how long it keeps the lines:
 
 ```sh
-log stream --predicate 'subsystem == "io.github.klevo.idleless"'
-log show --last 1d --predicate 'subsystem == "io.github.klevo.idleless"'
+log stream --predicate 'subsystem == "app.idleowl"'
+log show --last 1d --predicate 'subsystem == "app.idleowl"'
 ```
 
 ## Development
@@ -100,9 +104,9 @@ The tests don't cover these:
 1. **Idle time:** leave the Mac alone for over five minutes. An app that marks you as away doesn't, and the pointer hasn't moved.
 2. **Real displays:** each dims and gets its exact brightness back, also on a volume or brightness key or a trackpad gesture, and one unplugged while dimmed gets it back once reconnected. With several, each has a badge.
 3. **Video and calls:** a video in Safari, Chrome, QuickTime Player or VLC, or a call in a browser, puts off dimming. The log names the app.
-4. **Accessibility access:** turned on without it, Idleless asks for it. Revoked while Idleless is on, the owl turns orange within about five seconds.
+4. **Accessibility access:** turned on without it, Idleowl asks for it. Revoked while Idleowl is on, the owl turns orange within about five seconds.
 5. **VoiceOver and keyboard:** the owl offers a Show Settings action, and with keyboard navigation on, Tab reaches every control of the panel.
-6. **Launch at Login:** log out and in again. Idleless runs, and is off.
+6. **Launch at Login:** log out and in again. Idleowl runs, and is off.
 
 ### Releases
 

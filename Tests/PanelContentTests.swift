@@ -4,7 +4,7 @@ import AppKit
 private enum PanelContentTests {
     private final class Recorder: NSObject, PanelContentDelegate {
         var calls: [String] = []
-        func panelDidSetIdleless(on: Bool) { calls.append("idleless \(on)") }
+        func panelDidSetIdleowl(on: Bool) { calls.append("idleowl \(on)") }
         func panelDidSetKeepAwakeInterval(minutes: Int) { calls.append("interval \(minutes)") }
         func panelDidSetDimming(enabled: Bool) { calls.append("dimming \(enabled)") }
         func panelDidSetDimmingDelay(minutes: Int) { calls.append("delay \(minutes)") }
@@ -39,19 +39,19 @@ private enum PanelContentTests {
             controls(in: content.view).first { $0.accessibilityLabel() == label } as! Control
         }
 
-        let idleless: NSSwitch = control("Enable Idleless")
+        let idleowl: NSSwitch = control("Enable Idleowl")
         let interval: MinutesSlider = control("Simulate Activity After")
         let delay: MinutesSlider = control("Dim After")
         let brightness: NSSlider = control("Dim Brightness")
-        let about: PanelRowButton = control("About Idleless")
+        let about: PanelRowButton = control("About Idleowl")
         let status: PanelRowButton = control("Active — Mac Will Stay Awake")
-        precondition(idleless.state == .on)
+        precondition(idleowl.state == .on)
         precondition(interval.minutes == 4)
         precondition(delay.minutes == 5 && delay.accessibilityValueDescription() == "5 minutes")
         precondition(brightness.doubleValue == 42)
         precondition(status.accessibilityRole() == .staticText && !status.accessibilityPerformPress())
 
-        idleless.performClick(nil)
+        idleowl.performClick(nil)
         interval.minutes = 10
         interval.sendAction(interval.action, to: interval.target)
         interval.sendAction(interval.action, to: interval.target) // a drag that stays on its stop
@@ -60,11 +60,11 @@ private enum PanelContentTests {
         brightness.doubleValue = 60
         brightness.sendAction(brightness.action, to: brightness.target)
         precondition(about.accessibilityPerformPress())
-        precondition(recorder.calls == ["idleless false", "interval 10", "delay 30", "brightness 60%", "about"])
+        precondition(recorder.calls == ["idleowl false", "interval 10", "delay 30", "brightness 60%", "about"])
 
         state.needsAccessibility = true
         precondition(content.update(to: state))
-        precondition(idleless.state == .on, "The state decides, not the click")
+        precondition(idleowl.state == .on, "The state decides, not the click")
         precondition(status.accessibilityRole() == .button && status.accessibilityPerformPress())
         precondition(recorder.calls.last == "accessibility")
 

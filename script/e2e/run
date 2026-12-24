@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# End-to-end test of Idleless.app: real mouse and keyboard events, screenshots (and a screen recording,
+# End-to-end test of Idleowl.app: real mouse and keyboard events, screenshots (and a screen recording,
 # with --record), and checks against the app's log, its settings and macOS's power assertions.
 #
 #   script/e2e/run [--no-build] [--record] [--load N] [scenario...]
@@ -18,7 +18,7 @@
 #
 # The machinery (the driver, which posts each event once the one before has arrived in the app,
 # the checks, the summary) is the macos-vm-e2e skill's kit, vendored in script/e2e/kit/ (edit it in
-# the skill, never here); config.sh says what it needs of Idleless.
+# the skill, never here); config.sh says what it needs of Idleowl.
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit
 source script/e2e/config.sh
@@ -32,20 +32,20 @@ db_name=settings.plist
 # output to $log. Its displays' brightness is simulated (the VM's has none to control), but in
 # no-brightness.
 start_app() {
-  local options=(IDLELESS_SIMULATED_BRIGHTNESS=1)
+  local options=(IDLEOWL_SIMULATED_BRIGHTNESS=1)
   case $scenario in
-  no-brightness) options=(IDLELESS_SIMULATED_BRIGHTNESS=0) ;;
+  no-brightness) options=(IDLEOWL_SIMULATED_BRIGHTNESS=0) ;;
   # Dims after 5 s without input (1 "minute"), and posts the keep-awake event after 20 (4).
   idle | activity)
-    options+=(IDLELESS_SECONDS_PER_MINUTE=5)
+    options+=(IDLEOWL_SECONDS_PER_MINUTE=5)
     defaults write "$dir/settings" displayDimmingEnabled -bool true
     defaults write "$dir/settings" displayDimmingDelayMinutes -int 1
     ;;
   esac
-  exec env IDLELESS_DEBUG=1 IDLELESS_TICKS="$ticks" IDLELESS_STATE="$dir" "${options[@]}" "$app" "$@"
+  exec env IDLEOWL_DEBUG=1 IDLEOWL_TICKS="$ticks" IDLEOWL_STATE="$dir" "${options[@]}" "$app" "$@"
 }
 
-# In place of the kit's, which waits for the app's window and clicks it: Idleless has only its icon in
+# In place of the kit's, which waits for the app's window and clicks it: Idleowl has only its icon in
 # the menu bar. Points are the screen's, and so are pictures (WX, WY, WW, WH).
 launch() {
   local started
@@ -88,7 +88,7 @@ icon_placed() {
   [[ "$(position_of "status item")" == "$before" ]]
 }
 # The icon is drawn by another of macOS's processes, which passes a click on it to the app without
-# the driver's tag. Nothing says it arrived, and posted again it would toggle Idleless twice: it's posted
+# the driver's tag. Nothing says it arrived, and posted again it would toggle Idleowl twice: it's posted
 # once, and what the app logs then says it came.
 click_icon() { icon_clicked click; }
 right_click_icon() { icon_clicked rightclick; }
@@ -115,22 +115,22 @@ open_panel() {
 not_logged_since() { ! log_since "$1"; }
 # Whether the app holds its assertion against display sleep, as macOS has it.
 holds_assertion() {
-  pmset -g assertions | grep -F "pid $app_pid(" | grep -F "Idleless mode is enabled" >/dev/null
+  pmset -g assertions | grep -F "pid $app_pid(" | grep -F "Idleowl mode is enabled" >/dev/null
 }
 no_assertion() { ! holds_assertion; }
 setting_is() { [[ "$(defaults read "$dir/settings" "$1" 2>/dev/null)" == "$2" ]]; } # <key> <value>
 # Whether macOS's unified log has a line of this app's, kept for later (log show leaves out the rest).
 unified_log_has() { # <category> <text>
   /usr/bin/log show --last 2m --style compact \
-    --predicate "subsystem == \"io.github.klevo.idleless\" AND processID == $app_pid" |
-    grep -F -- "io.github.klevo.idleless:$1] " | grep -F -- "$2" >/dev/null
+    --predicate "subsystem == \"app.idleowl\" AND processID == $app_pid" |
+    grep -F -- "app.idleowl:$1] " | grep -F -- "$2" >/dev/null
 }
 
 # MARK: Scenarios
 
 scenario_launch() {
-  step "Idleless starts off, with its defaults"
-  check "launched" log_has "[App] Idleless "
+  step "Idleowl starts off, with its defaults"
+  check "launched" log_has "[App] Idleowl "
   check "default settings" log_has "dimming disabled, delay 10 min, dim brightness 30%"
   check "the keep-awake interval's too" log_has "keep-awake interval 4 min"
   check "no assertion" no_assertion
@@ -139,16 +139,16 @@ scenario_launch() {
 }
 
 scenario_toggle() {
-  step "a click on the icon turns Idleless on"
+  step "a click on the icon turns Idleowl on"
   log_mark
   click_icon
-  check "on" wait_for 3 log_since "[App] Idleless turned on"
+  check "on" wait_for 3 log_since "[App] Idleowl turned on"
   check "the display kept awake" wait_for 3 holds_assertion
   shot on
   step "and another turns it off"
   log_mark
   click_icon
-  check "off" wait_for 3 log_since "[App] Idleless turned off"
+  check "off" wait_for 3 log_since "[App] Idleowl turned off"
   check "the display let sleep" wait_for 3 no_assertion
 }
 
@@ -162,7 +162,7 @@ scenario_panel() {
   check "closed" wait_for 3 log_since "panel closed"
   check "and not opened again" not_logged_since "panel shown"
 
-  step "a click on the icon closes it, and doesn't toggle Idleless"
+  step "a click on the icon closes it, and doesn't toggle Idleowl"
   open_panel
   log_mark
   click_icon
@@ -185,22 +185,22 @@ scenario_panel() {
   drive session click $((x + w / 2)) $((y + h / 2))
   check "closed" wait_for 3 log_since "panel closed"
 
-  step "its switch turns Idleless on and off"
+  step "its switch turns Idleowl on and off"
   open_panel
   log_mark
-  click_control "Enable Idleless"
-  check "on" wait_for 3 log_since "[App] Idleless turned on"
+  click_control "Enable Idleowl"
+  check "on" wait_for 3 log_since "[App] Idleowl turned on"
   check "the display kept awake" wait_for 3 holds_assertion
   sleep 0.5 # the switch slides
   shot panel-on
   log_mark
-  click_control "Enable Idleless"
-  check "off" wait_for 3 log_since "[App] Idleless turned off"
+  click_control "Enable Idleowl"
+  check "off" wait_for 3 log_since "[App] Idleowl turned off"
   check "the panel stayed open" not_logged_since "panel closed"
 
   step "About shows the version and license"
   log_mark
-  click_control "About Idleless"
+  click_control "About Idleowl"
   check "chosen" wait_for 3 log_since "[App] About chosen from panel"
   check "the panel closed" wait_for 3 log_since "panel closed"
   sleep 1
@@ -226,7 +226,7 @@ scenario_settings() {
   shot changed
 
   step "and they're kept"
-  click_control "Quit Idleless"
+  click_control "Quit Idleowl"
   check "quit" wait_for 5 app_exited
   check "in its settings" setting_is displayDimmingDelayMinutes 2
   check "the interval too" setting_is keepAwakeIntervalMinutes 3
@@ -240,7 +240,7 @@ scenario_idle() {
   step "without input, the displays dim"
   log_mark
   click_icon
-  check "on" wait_for 3 log_since "[App] Idleless turned on"
+  check "on" wait_for 3 log_since "[App] Idleowl turned on"
   check "dimmed" wait_for 15 log_since "Dimmed 1 display(s) to 30%"
   check "from their brightness" log_since "simulated brightness 30%"
 
@@ -325,11 +325,11 @@ scenario_no_brightness() {
   sleep 1
   shot alert
   drive session key $KEY_RETURN
-  step "and Idleless goes on"
+  step "and Idleowl goes on"
   sleep 0.5
   log_mark
   click_icon
-  check "on" wait_for 3 log_since "[App] Idleless turned on"
+  check "on" wait_for 3 log_since "[App] Idleowl turned on"
 }
 
 scenario_quit() {
@@ -344,9 +344,9 @@ scenario_quit() {
   kill -0 "$app_pid" && osascript -l JavaScript -e "ObjC.import('AppKit');
     \$.NSRunningApplication.runningApplicationWithProcessIdentifier($app_pid).terminate" >/dev/null
   check "quit" wait_for 5 app_exited
-  check "restored" log_since "Restored brightness on 1 display(s) (Idleless turned off)"
+  check "restored" log_since "Restored brightness on 1 display(s) (Idleowl turned off)"
   check "no assertion" no_assertion
-  check "its last word" wait_for 10 unified_log_has App "Idleless terminated"
+  check "its last word" wait_for 10 unified_log_has App "Idleowl terminated"
 
   step "and so does kill"
   launch
@@ -358,7 +358,7 @@ scenario_quit() {
   check "dimmed" wait_for 5 log_since "Dimmed 1 display(s)"
   kill "$app_pid"
   check "quit" wait_for 5 app_exited
-  check "restored" log_since "Restored brightness on 1 display(s) (Idleless turned off)"
+  check "restored" log_since "Restored brightness on 1 display(s) (Idleowl turned off)"
 }
 
 KEY_SHIFT=56

@@ -1,4 +1,4 @@
-# Working on Idleless
+# Working on Idleowl
 
 [README.md](README.md) describes the app, how to build it, its log and its tests. [PLAN.md](PLAN.md) has the decisions behind it.
 
@@ -18,7 +18,7 @@ This repo is public, its history included: a later commit doesn't take back what
 
 - It's built in Swift 6 mode with everything on the main actor by default; mark what isn't `nonisolated`. Keep the build free of warnings.
 - Take what a unit test can't have (the clock, displays, input) as a parameter, as `ActivitySystem` and `DisplayBrightness` do.
-- Observe input only while it's needed. Idleless shouldn't see keys, or wake for each move of the mouse, while it's off.
+- Observe input only while it's needed. Idleowl shouldn't see keys, or wake for each move of the mouse, while it's off.
 - Don't open an alert from a `DispatchQueue.main` block: nothing else on the main queue would run until it's closed.
 
 ## Unit tests
@@ -32,12 +32,12 @@ This repo is public, its history included: a later commit doesn't take back what
 - After a change to the app, run `script/vm/e2e` and look at the screenshots in `target/e2e-vm/<timestamp>/`. While fixing something, run only the scenarios it touches.
 - Never run `script/e2e/run` on the Mac itself unless asked: it takes over the mouse and keyboard. `.github/workflows/e2e.yml` may, because its runner is a VM that is thrown away.
 - Never edit `script/e2e/kit/`. Change it in the skill and vendor it again.
-- The app's side is `Sources/Idleless/DebugSupport.swift`, all of it off without `IDLELESS_DEBUG=1`. Its header lists the variables.
+- The app's side is `Sources/Idleowl/DebugSupport.swift`, all of it off without `IDLEOWL_DEBUG=1`. Its header lists the variables.
 - macOS passes clicks on the menu-bar icon to the app without the driver's tag. Use the `click_icon` and `right_click_icon` helpers, which post once and wait for the app's log. Use `drive session …` for keys to the panel and for alerts.
 
 ## Log lines the tests rely on
 
 Change these only together with `script/e2e/run`:
 
-- `AppLog` lines: the startup settings, `Menu-bar icon …`, `Idleless turned on` and `turned off`, `About chosen from panel`, `Display dimming enabled`, `Keep-awake interval set to`, `Dimming delay set to`, `Dim brightness set to`, `Dimmed … display(s) to`, `Restored brightness on`, `Preview failed`, `Posted stationary keep-awake mouse event`, `Display activity began` and `ended`, `Dock badge total is`, `Badge overlay monitoring stopped`, `Idleless terminated`.
+- `AppLog` lines: the startup settings, `Menu-bar icon …`, `Idleowl turned on` and `turned off`, `About chosen from panel`, `Display dimming enabled`, `Keep-awake interval set to`, `Dimming delay set to`, `Dim brightness set to`, `Dimmed … display(s) to`, `Restored brightness on`, `Preview failed`, `Posted stationary keep-awake mouse event`, `Display activity began` and `ended`, `Dock badge total is`, `Badge overlay monitoring stopped`, `Idleowl terminated`.
 - Debug lines, on stderr only: `input TAG KIND …`, `status item at X,Y`, `control LABEL at X,Y` (the control's accessibility label) and `control LABEL stop N at X,Y` (a slider's), `panel shown`, `panel closed`, `badge overlay at X,Y`, `simulated brightness N%`.

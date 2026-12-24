@@ -40,8 +40,8 @@ jobs:
         run: make build
       - name: Check the app bundle
         run: |
-          plutil -lint .build/Idleless.app/Contents/Info.plist
-          codesign --verify --strict --verbose=2 .build/Idleless.app
+          plutil -lint .build/Idleowl.app/Contents/Info.plist
+          codesign --verify --strict --verbose=2 .build/Idleowl.app
       - name: Test
         run: make -j3 test
 

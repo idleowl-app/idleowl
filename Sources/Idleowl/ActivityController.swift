@@ -16,8 +16,8 @@ struct ActivitySystem {
 
 /// Watches for the user's input, and posts the keep-awake event when there has been none for a while.
 ///
-/// It observes input only while it has a use for it: when Idleless is on, or while a preview waits for
-/// input. Otherwise Idleless sees no keys and isn't woken by each move of the mouse.
+/// It observes input only while it has a use for it: when Idleowl is on, or while a preview waits for
+/// input. Otherwise Idleowl sees no keys and isn't woken by each move of the mouse.
 final class ActivityController {
     private static let intervalMinutesKey = "keepAwakeIntervalMinutes"
     static let availableIntervalMinutes = [1, 2, 3, 4, 5, 10, 15]

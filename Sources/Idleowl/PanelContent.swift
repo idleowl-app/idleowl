@@ -18,7 +18,7 @@ struct PanelState {
 
 /// What the panel's controls do.
 protocol PanelContentDelegate: AnyObject {
-    func panelDidSetIdleless(on: Bool)
+    func panelDidSetIdleowl(on: Bool)
     func panelDidSetKeepAwakeInterval(minutes: Int)
     func panelDidSetDimming(enabled: Bool)
     func panelDidSetDimmingDelay(minutes: Int)
@@ -79,13 +79,13 @@ final class PanelContent: NSObject {
 
         builder.addSeparator()
         builder.add(PanelRowButton(
-            title: "About Idleless",
+            title: "About Idleowl",
             symbolName: "info.circle",
             target: self,
             action: #selector(chooseAbout)
         ))
         builder.add(PanelRowButton(
-            title: "Quit Idleless",
+            title: "Quit Idleowl",
             symbolName: "power",
             target: self,
             action: #selector(chooseQuit)
@@ -138,8 +138,8 @@ final class PanelContent: NSObject {
 
     // MARK: - Actions
 
-    @objc private func changeIdleless() {
-        delegate?.panelDidSetIdleless(on: enabledSwitch.state == .on)
+    @objc private func changeIdleowl() {
+        delegate?.panelDidSetIdleowl(on: enabledSwitch.state == .on)
     }
 
     @objc private func changeInterval() {
@@ -179,10 +179,10 @@ final class PanelContent: NSObject {
 
     private func makeHeader() -> NSView {
         let header = NSView(frame: NSRect(x: 0, y: 0, width: PanelLayout.width, height: 40))
-        let title = Self.makeLabel("Idleless", font: PanelFont.title)
+        let title = Self.makeLabel("Idleowl", font: PanelFont.title)
         title.frame = NSRect(x: PanelLayout.horizontalInset, y: 12, width: 190, height: PanelLayout.lineHeight)
         header.addSubview(title)
-        place(enabledSwitch, in: header, label: "Enable Idleless", action: #selector(changeIdleless))
+        place(enabledSwitch, in: header, label: "Enable Idleowl", action: #selector(changeIdleowl))
         return header
     }
 

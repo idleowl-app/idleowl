@@ -26,7 +26,7 @@ final class PowerAssertionController {
         let result = IOPMAssertionCreateWithName(
             kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString,
             IOPMAssertionLevel(kIOPMAssertionLevelOn),
-            "Idleless mode is enabled" as CFString,
+            "Idleowl mode is enabled" as CFString,
             &newAssertionID
         )
 

@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Idleless icon concepts</title>
-<meta name="claude:search" content="Icon exploration for Idleless, a macOS menu-bar app that keeps a Mac awake. Eight concepts, each with two app icons and three menu-bar states, shown on a mock desktop. Pick a concept, click its menu-bar icon to switch it on and off, and compare every icon at real size on light and dark menu bars. A design mockup, icon contact sheet and logo comparison.">
+<title>Idleowl icon concepts</title>
+<meta name="claude:search" content="Icon exploration for Idleowl, a macOS menu-bar app that keeps a Mac awake. Eight concepts, each with two app icons and three menu-bar states, shown on a mock desktop. Pick a concept, click its menu-bar icon to switch it on and off, and compare every icon at real size on light and dark menu bars. A design mockup, icon contact sheet and logo comparison.">
 <meta name="viewport" content="width=device-width">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#161616);--ink:light-dark(#141414,#f3f3f1);--dim:light-dark(#5c5c5a,#a9a9a5);--line:light-dark(#dededb,#343432);--soft:light-dark(#f1f1ee,#212120)}
@@ -80,8 +80,8 @@ header p{color:var(--dim);max-width:66ch;margin-top:6px}
 </svg>
 
 <header><div class="in">
-  <h1>Idleless icon concepts</h1>
-  <p>Eight ideas, each with two app icons and a menu-bar set. Pick one, then click its icon in the menu bar to turn Idleless on and off.</p>
+  <h1>Idleowl icon concepts</h1>
+  <p>Eight ideas, each with two app icons and a menu-bar set. Pick one, then click its icon in the menu bar to turn Idleowl on and off.</p>
   <div id="rail"></div>
 </div></header>
 
@@ -106,7 +106,7 @@ header p{color:var(--dim);max-width:66ch;margin-top:6px}
       </div>
       <div class="win">
         <p>System Settings, Accessibility: one of the few places this app icon is seen</p>
-        <div class="row"><img id="set" alt=""><span>Idleless</span><i class="sw" id="sw"></i></div>
+        <div class="row"><img id="set" alt=""><span>Idleowl</span><i class="sw" id="sw"></i></div>
       </div>
     </div>
   </div></div>
@@ -159,7 +159,7 @@ function draw(){
  $('name').textContent=cur.n;$('idea').textContent=cur.i;$('weak').textContent=cur.w;
  $('bar').className=mode;$('sw').className='sw'+(st==='alert'?'':' on');
  const g=$('status').firstElementChild;g.src=`${cur.id}/menu-${st}.svg`;g.className=st==='alert'?'o':mode==='dark'?'w':'k';
- $('status').setAttribute('aria-label','Idleless: '+S.find(s=>s[0]===st)[1]);
+ $('status').setAttribute('aria-label','Idleowl: '+S.find(s=>s[0]===st)[1]);
  $('rail').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===cur.id));
  segs.forEach(f=>f());
 }

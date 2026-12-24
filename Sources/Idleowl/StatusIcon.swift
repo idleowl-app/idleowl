@@ -6,7 +6,7 @@ enum StatusIcon: String {
     case off
     /// Both eyes open.
     case on
-    /// One eye open: Idleless is on, but Accessibility access is missing.
+    /// One eye open: Idleowl is on, but Accessibility access is missing.
     case alert
 
     func image(accessibilityDescription: String? = nil) -> NSImage {
