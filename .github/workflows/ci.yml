@@ -24,12 +24,8 @@ jobs:
         include:
           - name: macOS 26, Intel
             runner: macos-26-intel
-          # Off for now: GitHub often has no Apple silicon runner free, and the job fails after 15
-          # minutes in the queue, which fails the release too.
-          # - name: macOS 26
-          #   runner: macos-26
-          # - name: macOS 27
-          #   runner: xcode-27 # GitHub's image with macOS 27
+          # Not Apple silicon: GitHub often has no such runner free, which would fail the release
+          # too. macos-27.yml tries one on its own.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
