@@ -24,7 +24,7 @@ This repo is public, its history included: a later commit doesn't take back what
 ## Unit tests
 
 - Run `make -j4 test` after a change to the app. Each `Tests/*Tests.swift` is a program of its own.
-- `.github/workflows/ci.yml` runs them on macOS 26 on Intel only for now, so `make -j4 test` on the Mac is the one check on Apple silicon and macOS 27. Pin actions to a full commit SHA, with the version in a comment. Dependabot updates both.
+- `.github/workflows/ci.yml` runs them on macOS 27 on Apple silicon only. Nothing checks macOS 26 or Intel, which the app still supports. Pin actions to a full commit SHA, with the version in a comment. Dependabot updates both.
 
 ## End-to-end tests
 
