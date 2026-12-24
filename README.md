@@ -76,7 +76,7 @@ make            # build
 make -j4 test   # unit tests, in Tests/
 ```
 
-CI builds the app and runs the unit tests on macOS 27 on Apple silicon, for each pull request and push to `main`. If GitHub has no runner free, the job fails after 15 minutes in the queue: run it again.
+CI builds the app and runs the unit tests on macOS 26 on Intel, for each pull request and push to `main`. A workflow of its own does the same on macOS 27 on Apple silicon. GitHub often has no runner for it and cancels it after 15 minutes, which doesn't fail CI or a release.
 
 The icons are the SVGs in `Resources/`. `design/icons/index.html` shows the other ideas.
 

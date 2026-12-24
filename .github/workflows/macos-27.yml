@@ -1,0 +1,31 @@
+# The build and unit tests on macOS 27 on Apple silicon. Apart from ci.yml, so that it can't fail CI or
+# a release: GitHub often has no such runner free, and cancels the job after 15 minutes in the queue.
+name: macOS 27
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-27-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Build and test (macOS 27, Apple silicon)
+    runs-on: xcode-27 # GitHub's image with macOS 27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Show versions
+        run: sw_vers && swiftc --version
+      - name: Build
+        run: make build
+      - name: Test
+        run: make -j3 test
