@@ -80,6 +80,10 @@ CI builds the app and runs the unit tests on macOS 26 on Intel, for each pull re
 
 The icons are the SVGs in `Resources/`. `design/icons/index.html` shows the other ideas.
 
+### Website
+
+`site/` is the website: one page, without a build step or anything loaded from elsewhere. To see it, run `python3 -m http.server -d site` and open `http://localhost:8000`. Its panel copies the app's by hand, so change both together.
+
 ### End-to-end tests
 
 These use real clicks and keys, in the `macos-dev` [Lima](https://lima-vm.io) virtual machine, so that your own mouse and keyboard stay yours. Output goes to `target/e2e-vm/<timestamp>/`, with screenshots.
