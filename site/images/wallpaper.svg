@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice">
+  <title>Hills at dusk</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#3f6382"/>
+      <stop offset=".38" stop-color="#86a0a8"/>
+      <stop offset=".68" stop-color="#f0c48e"/>
+    </linearGradient>
+    <linearGradient id="far" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#b98d78"/>
+      <stop offset="1" stop-color="#d6a783"/>
+    </linearGradient>
+    <linearGradient id="middle" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#7d6260"/>
+      <stop offset="1" stop-color="#9b7568"/>
+    </linearGradient>
+    <linearGradient id="near" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#4a4349"/>
+      <stop offset="1" stop-color="#5f4d4c"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#sky)"/>
+  <circle cx="486" cy="84" r="21" fill="#fbeed3"/>
+  <path d="M0 214C60 196 96 172 146 180 206 190 236 214 296 200 366 184 402 150 462 158 530 166 580 196 640 184V360H0Z" fill="url(#far)"/>
+  <path d="M0 256C70 226 130 226 196 246 262 266 316 262 380 238 448 212 540 216 640 250V360H0Z" fill="url(#middle)"/>
+  <path d="M0 292C90 272 158 282 236 298 330 318 420 300 494 284 552 272 600 274 640 282V360H0Z" fill="url(#near)"/>
+  <path d="M0 338C110 316 210 320 330 334 450 348 560 336 640 322V360H0Z" fill="#33292c"/>
+</svg>

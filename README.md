@@ -80,6 +80,12 @@ CI builds the app and runs the unit tests on macOS 26 on Intel, for each pull re
 
 The icons are the SVGs in `Resources/`. `design/icons/index.html` shows the other ideas.
 
+### Website
+
+`site/` is the website: one page, without a build step or anything loaded from elsewhere. To see it, run `python3 -m http.server -d site` and open `http://localhost:8000`. Its panel copies the app's by hand, so change both together.
+
+`script/deploy-site` puts it on [idleowl.app](https://idleowl.app). It needs `npx` and a login to the Cloudflare account that has the domain (`npx wrangler@4.148.0 login`). With `--dry-run` it only checks the configuration. Pushing to GitHub doesn't deploy. The redirects from `www.idleowl.app` and from HTTP are set up in the Cloudflare dashboard.
+
 ### End-to-end tests
 
 These use real clicks and keys, in the `macos-dev` [Lima](https://lima-vm.io) virtual machine, so that your own mouse and keyboard stay yours. Output goes to `target/e2e-vm/<timestamp>/`, with screenshots.

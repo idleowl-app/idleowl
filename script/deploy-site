@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Deploys site/ to https://idleowl.app, on Cloudflare.
+#
+#   script/deploy-site            # deploy
+#   script/deploy-site --dry-run  # check the configuration without uploading
+#
+# The site is the Cloudflare Worker "idleowl", which is only static files, without code. Its domain
+# is declared here, so Cloudflare creates the DNS record and certificate on the first deploy. The
+# configuration is generated in a temporary directory: change it here, not in the dashboard, as the
+# next deploy would undo that.
+#
+# The redirects, from www.idleowl.app and from HTTP, are set up in the Cloudflare dashboard, on the
+# idleowl.app zone. This script doesn't touch them.
+#
+# Needs `npx`, and a login to the Cloudflare account that has the idleowl.app zone:
+# npx wrangler@4.148.0 login
+
+set -euo pipefail
+
+WRANGLER="wrangler@4.148.0"
+
+OPTIONS=()
+if [[ $# -eq 1 && $1 == --dry-run ]]; then
+    OPTIONS+=(--dry-run)
+elif [[ $# -ne 0 ]]; then
+    echo "Usage: $0 [--dry-run]" >&2
+    exit 2
+fi
+
+cd "$(dirname "$0")/.."
+
+# Shown with the deployment in the Cloudflare dashboard
+COMMIT="$(git rev-parse --short HEAD)"
+if [[ -n "$(git status --porcelain -- site script/deploy-site)" ]]; then
+    COMMIT="$COMMIT-dirty"
+fi
+OPTIONS+=(--message "$(git branch --show-current) $COMMIT")
+
+WORK_DIR="$(mktemp -d)"
+trap 'rm -rf "$WORK_DIR"' EXIT
+
+cp -R site "$WORK_DIR/site"
+echo .DS_Store > "$WORK_DIR/site/.assetsignore"
+
+cat > "$WORK_DIR/wrangler.toml" <<EOF
+name = "idleowl"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+
+[[routes]]
+pattern = "idleowl.app"
+custom_domain = true
+
+[assets]
+directory = "./site"
+EOF
+
+# Run in the temporary directory, so that Wrangler's .wrangler folder stays out of the repository
+cd "$WORK_DIR"
+npx --yes "$WRANGLER" deploy "${OPTIONS[@]}"

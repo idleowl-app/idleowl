@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Idleowl</title>
+<meta name="description" content="Idleowl is a menu-bar app that keeps your Mac awake. When you step away, it can dim the displays and show your waiting notifications as one big number.">
+<meta property="og:title" content="Idleowl">
+<meta property="og:description" content="Keeps your Mac awake while you’re away, from the menu bar.">
+<meta name="theme-color" content="#5a3a2a">
+<link rel="icon" href="images/icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/baloo-2-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="display.js" defer></script>
+<script src="scene.js" defer></script>
+<script src="demo.js" defer></script>
+</head>
+<body>
+
+<svg class="symbols" aria-hidden="true">
+  <!-- The menu-bar icons, from Resources/. -->
+  <symbol id="owl-brow" viewBox="0 0 18 18">
+    <path d="M1.5 3C4.6 2.9 7.6 4 9 6.3 10.4 4 13.4 2.9 16.5 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M9 11l1.5 2.4L9 16.2 7.5 13.4Z" fill="currentColor"/>
+  </symbol>
+  <symbol id="owl-on" viewBox="0 0 18 18">
+    <use href="#owl-brow"/>
+    <circle cx="4.6" cy="9.6" r="3.6" fill="#fc0"/><circle cx="4.6" cy="9.6" r="1.5" fill="#1d120c"/>
+    <circle cx="13.4" cy="9.6" r="3.6" fill="#fc0"/><circle cx="13.4" cy="9.6" r="1.5" fill="#1d120c"/>
+  </symbol>
+  <symbol id="owl-off" viewBox="0 0 18 18">
+    <use href="#owl-brow"/>
+    <path d="M1.85 9.3a2.75 2.75 0 0 0 5.5 0M10.65 9.3a2.75 2.75 0 0 0 5.5 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="owl-alert" viewBox="0 0 18 18">
+    <use href="#owl-brow"/>
+    <path d="M1.85 9.3a2.75 2.75 0 0 0 5.5 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+    <circle cx="13.4" cy="9.6" r="2.9" fill="none" stroke="currentColor" stroke-width="1.4"/>
+    <circle cx="13.4" cy="9.6" r="1.2" fill="currentColor"/>
+  </symbol>
+</svg>
+
+<header class="hero">
+  <nav class="top" aria-label="Main">
+    <a class="brand" href="#top"><img src="images/icon.svg" width="76" height="76" alt=""><span>Idleowl <small>Free and open source</small></span></a>
+    <a href="https://github.com/idleowlapp/idleowl">GitHub</a>
+  </nav>
+
+  <div class="intro" id="top">
+    <h1>Keeps your Mac awake while you’re away</h1>
+    <p>Idleowl sits in the menu bar. When you leave your desk, it can dim the displays and show how many
+      notifications are waiting, in a number you can read from across the room.</p>
+    <p class="links">
+      <a class="button" href="https://github.com/idleowlapp/idleowl">View on GitHub</a>
+      <a href="#try">Try the settings</a>
+    </p>
+  </div>
+
+  <div class="stage">
+    <svg id="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" role="img"
+      aria-label="Somebody works at a desk with a Studio Display, on which three coding agents are busy. They get up and leave. After a while the display dims, and as the agents finish, a big red badge counts 1, 2 and 3. They come back, touch the mouse, and the display is bright again."></svg>
+  </div>
+
+  <div class="narration">
+    <button id="scene-button" type="button" aria-label="Pause the animation" data-playing="true">
+      <svg class="pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9M11 3.5v9" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+      <svg class="play" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3v10l8-5z" fill="currentColor"/></svg>
+    </button>
+    <p id="scene-caption" aria-hidden="true"></p>
+  </div>
+</header>
+
+<main>
+  <section id="try" class="band">
+    <div class="heading">
+      <h2>Try the settings</h2>
+      <p>This is Idleowl’s panel, which a right-click on the owl opens. Here it controls the drawing of a display, not your own.</p>
+    </div>
+
+    <div class="demo">
+      <div class="corner">
+        <div class="menu-bar">
+          <button id="owl" type="button" aria-pressed="true" aria-label="Idleowl" title="Click to turn Idleowl on or off">
+            <svg viewBox="0 0 18 18" aria-hidden="true"><use href="#owl-on"/></svg>
+          </button>
+          <span>6:41 PM</span>
+        </div>
+
+        <form class="panel" id="panel" aria-label="Idleowl’s settings">
+          <label class="row title">Idleowl <input type="checkbox" role="switch" id="enabled" checked aria-label="Enable Idleowl"></label>
+          <p class="item status" id="status">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><use href="#symbol-check"/></svg><span>Active — Mac Will Stay Awake</span>
+          </p>
+          <div class="setting">
+            <label for="interval">Simulate Activity After</label><output for="interval" id="interval-value">4 min</output>
+            <div class="slider stops"><input type="range" id="interval" min="0" max="6" value="3"></div>
+          </div>
+
+          <hr>
+          <h3>Display Dimming</h3>
+          <label class="row">Enable Display Dimming <input type="checkbox" role="switch" id="dimming" checked></label>
+          <div class="setting">
+            <label for="delay">Dim After</label><output for="delay" id="delay-value">10 min</output>
+            <div class="slider stops"><input type="range" id="delay" min="0" max="6" value="3"></div>
+          </div>
+          <div class="setting">
+            <label for="brightness">Dim Brightness</label><output for="brightness" id="brightness-value">30%</output>
+            <div class="slider">
+              <svg viewBox="0 0 20 20" width="16" aria-hidden="true"><use href="#symbol-sun"/></svg>
+              <input type="range" id="brightness" min="1" max="100" value="30">
+              <svg viewBox="0 0 20 20" width="20" aria-hidden="true"><use href="#symbol-sun"/></svg>
+            </div>
+          </div>
+          <button class="item" type="button" id="preview">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 4.2v11.6a.8.8 0 0 0 1.2.7l9.3-5.8a.8.8 0 0 0 0-1.4L6.7 3.5a.8.8 0 0 0-1.2.7z" fill="currentColor"/></svg>Preview Dimming
+          </button>
+
+          <hr>
+          <h3>General</h3>
+          <label class="row">Launch at Login <input type="checkbox" role="switch" id="login"></label>
+
+          <hr>
+          <button class="item" type="button" id="about">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7.5"/><path d="M8.8 9.2H10.2V13.6M8.5 13.6H12"/></g><circle cx="9.9" cy="6.5" r="1.1" fill="currentColor"/></svg>About Idleowl
+          </button>
+          <button class="item" type="button" id="quit">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5V9.5M6 4.7A7 7 0 1 0 14 4.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Quit Idleowl
+          </button>
+        </form>
+
+        <div class="quit" id="quit-note" hidden>
+          <p>Idleowl has quit, and your Mac may sleep again.</p>
+          <button class="button" type="button" id="reopen">Open it again</button>
+        </div>
+      </div>
+
+      <div class="monitor">
+        <svg id="monitor" viewBox="0 0 664 500" role="img" aria-label="A Studio Display that follows the panel’s settings"></svg>
+        <fieldset class="toggle">
+          <legend class="visually-hidden">Notifications on the display</legend>
+          <label><input type="radio" name="notifications" value="0" id="without">Without notifications</label>
+          <label><input type="radio" name="notifications" value="3" id="with" checked>With notifications</label>
+        </fieldset>
+        <p id="monitor-status" role="status">Press Preview Dimming, or drag Dim Brightness.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band away">
+    <div class="heading">
+      <h2>What happens while you’re away</h2>
+      <p>Dimming is off until you enable it. The times and the brightness are the defaults, and you can change them.</p>
+    </div>
+    <ol class="steps">
+      <li>
+        <div class="level" style="--level: 100%"><span>Your brightness</span></div>
+        <h3>You leave</h3>
+        <p>Idleowl keeps the display from going to sleep, so whatever is running carries on.</p>
+      </li>
+      <li>
+        <div class="level" style="--level: 100%"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2.5v16.5l4-3.7 2.6 6 3-1.3-2.6-5.9h5.5z" fill="#2e1a11" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
+        <h3>After 4 minutes</h3>
+        <p>It posts a mouse move to where the pointer already is. Nothing moves, and apps don’t see you as idle.</p>
+      </li>
+      <li>
+        <div class="level" style="--level: 30%"><b class="badge" aria-hidden="true">3</b><span>30%</span></div>
+        <h3>After 10 minutes</h3>
+        <p>The displays dim to 30%. Each shows the total of the badges in your Dock, if there are any.</p>
+      </li>
+      <li>
+        <div class="level" style="--level: 100%"><span>Your brightness</span></div>
+        <h3>You’re back</h3>
+        <p>Touch the mouse or the keyboard. The badge goes, and each display gets its own brightness back.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="band owls">
+    <h2>One owl, three looks</h2>
+    <ul class="looks">
+      <li><svg aria-hidden="true"><use href="#owl-off"/></svg><h3>Eyes shut</h3><p>Idleowl is off, as it always is when it starts. Click the owl to turn it on.</p></li>
+      <li><svg aria-hidden="true"><use href="#owl-on"/></svg><h3>Eyes open</h3><p>It’s on, and your Mac stays awake. Another click turns it off.</p></li>
+      <li class="alert"><svg aria-hidden="true"><use href="#owl-alert"/></svg><h3>One eye open</h3><p>It’s on, but needs Accessibility access from you to do its work.</p></li>
+    </ul>
+
+    <dl class="details">
+      <div><dt>Videos and calls stay bright</dt><dd>The displays don’t dim while another app keeps them on. Once it’s done, the full delay starts again.</dd></div>
+      <div><dt>The badge stays out of the way</dt><dd>It moves every five seconds or so, lets clicks through, and goes away when there is nothing to count.</dd></div>
+      <div><dt>It only watches when it has to</dt><dd>While Idleowl is off, it doesn’t watch your mouse or keyboard at all.</dd></div>
+      <div><dt>Small and native</dt><dd>Written in Swift and AppKit, without dependencies, a Dock icon or a main window.</dd></div>
+    </dl>
+  </section>
+
+  <section class="band private">
+    <h2>No telemetry, no&nbsp;data&nbsp;collection</h2>
+    <div>
+      <p>Idleowl never connects to the internet. Your settings stay on your Mac, and so does the log of what it does.</p>
+      <p>You don’t have to take our word for it. The source code is fully auditable, without dependencies to follow, and
+        you can build the app from it yourself. Or let your agent or AI assistant read it, and confirm this for you.</p>
+      <p><a href="https://github.com/idleowlapp/idleowl/tree/main/Sources/Idleowl">Read the source code</a></p>
+    </div>
+  </section>
+
+  <section id="install" class="band install">
+    <div>
+      <h2>Build it yourself</h2>
+      <p>There is no download. Idleowl is open source, and you build it on your own Mac, with macOS 26 or newer and
+        Xcode or its command line tools.</p>
+      <div class="code">
+        <pre tabindex="0" aria-label="Commands to install Idleowl"><code id="commands">git clone https://github.com/idleowlapp/idleowl.git
+cd idleowl
+make install</code></pre>
+        <button type="button" id="copy">Copy</button>
+      </div>
+      <p>This puts Idleowl in the Applications folder of your home folder. The first time you turn it on, it asks for
+        Accessibility access. <a href="https://github.com/idleowlapp/idleowl#install">How to give it access</a></p>
+    </div>
+    <div>
+      <h3>Before you use it</h3>
+      <p>Idleowl prevents display sleep and simulates user activity while it’s on. That may interfere with automatic
+        screen locking, use more power, and affect what other apps report about your activity.</p>
+      <p>Always lock your Mac before you leave it unattended, and use Idleowl only where that’s permitted.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="band">
+  <p class="brand"><img src="images/icon.svg" width="40" height="40" alt="">Idleowl</p>
+  <nav aria-label="On GitHub">
+    <a href="https://github.com/idleowlapp/idleowl">Source on GitHub</a>
+    <a href="https://github.com/idleowlapp/idleowl/releases">Releases</a>
+    <a href="https://github.com/idleowlapp/idleowl/issues">Issues</a>
+    <a href="https://github.com/idleowlapp/idleowl/blob/main/LICENSE">MIT License</a>
+  </nav>
+</footer>
+
+<dialog id="about-dialog" aria-labelledby="about-title">
+  <img src="images/icon.svg" width="88" height="88" alt="">
+  <h2 id="about-title">Idleowl</h2>
+  <p>A menu-bar app that keeps your Mac awake. Open source, under the MIT License.</p>
+  <form method="dialog">
+    <a class="button" href="https://github.com/idleowlapp/idleowl">View on GitHub</a>
+    <button class="button quiet">Close</button>
+  </form>
+</dialog>
+
+<svg class="symbols" aria-hidden="true">
+  <symbol id="symbol-check" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm4.1 5.7-4.7 6a.8.8 0 0 1-1.2.05L5.9 11.3a.75.75 0 0 1 1.1-1l1.750 1.8 4.150-5.3a.75.75 0 0 1 1.2.9z" fill="currentColor"/></symbol>
+  <symbol id="symbol-sun" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="10" cy="10" r="3.6"/><path d="M10 1.8v1.7M10 16.5v1.7M1.8 10h1.7M16.5 10h1.7M4.2 4.2l1.2 1.2M14.6 14.6l1.2 1.2M4.2 15.8l1.2-1.2M14.6 5.4l1.2-1.2"/></g></symbol>
+</svg>
+
+</body>
+</html>
