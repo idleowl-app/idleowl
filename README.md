@@ -4,7 +4,7 @@
 
 # Idleowl
 
-[![CI](https://github.com/idleowl-app/idleowl/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/idleowl-app/idleowl/actions/workflows/ci.yml)
+[![CI](https://github.com/idleowlapp/idleowl/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/idleowlapp/idleowl/actions/workflows/ci.yml)
 
 </div>
 
