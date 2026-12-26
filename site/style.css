@@ -351,6 +351,18 @@ button.item:active { background: #00000024; }
   .details { grid-template-columns: minmax(0, 1fr); gap: 26px; }
 }
 
+/* Privacy */
+
+.private { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px clamp(28px, 5vw, 72px); background: var(--cream); }
+.private h2 { max-width: 11em; }
+.private p { max-width: 54ch; color: var(--soft); }
+.private p + p { margin-top: 14px; }
+.private a { color: var(--ink); font-weight: 600; }
+
+@media (max-width: 700px) {
+  .private { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* Install */
 
 .install { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 44px clamp(36px, 7vw, 104px); align-items: start; background: var(--wall); color: var(--cream); }
