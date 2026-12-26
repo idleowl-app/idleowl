@@ -1,9 +1,13 @@
 name: CI
 
+# Skipped if a change touches only files that no job here reads. A release always runs it. Don't make
+# these jobs required checks as long as they can be skipped: a pull request would wait for them forever.
 on:
   pull_request:
+    paths-ignore: ["*.md", "docs/**", "site/**"]
   push:
     branches: [main]
+    paths-ignore: ["*.md", "docs/**", "site/**"]
   workflow_call: # release.yml
 
 permissions:

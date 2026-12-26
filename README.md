@@ -76,7 +76,7 @@ make            # build
 make -j4 test   # unit tests, in Tests/
 ```
 
-CI builds the app and runs the unit tests on macOS 26 on Intel, for each pull request and push to `main`. The Apple silicon jobs (macOS 26 and 27) are off for now, as GitHub often has no runner for them.
+CI builds the app and runs the unit tests on macOS 26 on Intel, for each pull request and push to `main`, unless only `docs/`, `site/` or Markdown files at the top level changed. The Apple silicon jobs (macOS 26 and 27) are off for now, as GitHub often has no runner for them.
 
 The icons are the SVGs in `Resources/`. `design/icons/index.html` shows the other ideas.
 
